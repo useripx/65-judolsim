@@ -1,0 +1,57 @@
+User-agent: *
+Disallow: /judolsim/admin.php
+Disallow: /judolsim/includes/
+Disallow: /judolsim/data/
+Disallow: /judolsim/config.php
+Disallow: /judolsim/api.php
+Allow: /judolsim/css/
+Allow: /judolsim/js/
+Allow: /judolsim/assets/
+
+# Sitemap
+Sitemap: https://yogiario.my.id/judolsim/sitemap.xml
+
+# Crawl-delay
+Crawl-delay: 10
+
+# Disallow certain parameters
+Disallow: /*?logout=
+Disallow: /*?error=
+Disallow: /*?debug=
+
+# Allow indexing of public pages
+Allow: /judolsim/login.php
+Allow: /judolsim/register.php
+Allow: /judolsim/index.php
+
+# For search engines that support it
+Request-rate: 1/10
+Visit-time: 0600-1800
+
+# Block specific bots
+User-agent: MJ12bot
+Disallow: /
+
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: dotbot
+Disallow: /
+
+User-agent: MegaIndex.ru
+Disallow: /
+
+# Block AI crawlers
+User-agent: ChatGPT-User
+Disallow: /
+User-agent: GPTBot
+Disallow: /
+User-agent: CCBot
+Disallow: /
+User-agent: Claude-Web
+Disallow: /
+User-agent: FacebookBot
+Disallow: /

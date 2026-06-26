@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulator Faktur Gojek</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- html2pdf.js CDN for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        /* Custom styles for the Inter font */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Ensure inputs and selects have consistent styling */
+        input[type="text"],
+        input[type="number"],
+        select {
+            @apply mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring focus:ring-green-200 focus:ring-opacity-50 p-2.5;
+        }
+        /* Added for better spacing between form groups */
+        .form-group {
+            @apply mb-5; /* Increased margin-bottom for better separation */
+        }
+        .form-group:last-child {
+            @apply mb-0; /* No margin-bottom for the last group */
+        }
+
+        /* Invoice specific styles */
+        .invoice-section-title {
+            @apply text-lg font-bold text-gray-800 mb-2 border-b pb-1 border-gray-200;
+        }
+        .invoice-item {
+            @apply flex justify-between items-center py-1;
+        }
+        .invoice-item-label {
+            @apply text-gray-700;
+        }
+        .invoice-item-value {
+            @apply font-semibold text-gray-900;
+        }
+        .invoice-total {
+            @apply text-xl font-extrabold text-green-700;
+        }
+
+        /* Loading overlay for PDF generation */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            color: white;
+            font-size: 1.5rem;
+            flex-direction: column;
+        }
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center p-4">
+
+    <!-- Main Form Container -->
+    <div id="formContainer" class="bg-white rounded-xl shadow-2xl p-6 md:p-8 w-full max-w-md border border-gray-200">
+        <h1 class="text-3xl font-extrabold text-gray-800 mb-6 text-center">
+            <span class="text-green-600">Go</span><span class="text-gray-800">Ride</span> Simulator
+        </h1>
+
+        <!-- Form Sections -->
+        <div class="space-y-5 mb-6">
+
+            <!-- Customer and Driver Details -->
+            <div class="form-group">
+                <label class="block mb-3">
+                    <span class="text-gray-700 font-semibold">Nama Pelanggan:</span>
+                    <input type="text" id="customerName" placeholder="Masukkan nama pelanggan">
+                </label>
+                <label class="block">
+                    <span class="text-gray-700 font-semibold">Nama Pengemudi:</span>
+                    <input type="text" id="driverName" placeholder="Masukkan nama pengemudi">
+                </label>
+            </div>
+
+            <!-- Location Details -->
+            <div class="form-group">
+                <label class="block mb-3">
+                    <span class="text-gray-700 font-semibold">Lokasi Penjemputan:</span>
+                    <input type="text" id="pickupLocation" placeholder="Masukkan lokasi penjemputan">
+                </label>
+                <label class="block">
+                    <span class="text-gray-700 font-semibold">Lokasi Antar:</span>
+                    <input type="text" id="dropoffLocation" placeholder="Masukkan lokasi antar">
+                </label>
+            </div>
+
+            <!-- Service Details -->
+            <div class="form-group">
+                <label class="block mb-3">
+                    <span class="text-gray-700 font-semibold">Jenis Layanan:</span>
+                    <select id="serviceType" class="bg-white"></select>
+                </label>
+                <label class="block">
+                    <span class="text-gray-700 font-semibold">Biaya Perjalanan Awal:</span>
+                    <input type="number" id="originalServiceCost" placeholder="Cth: 37500" min="0">
+                </label>
+            </div>
+
+            <!-- Additional Costs (Tip) -->
+            <div class="form-group">
+                <label class="block">
+                    <span class="text-gray-700 font-semibold">Biaya Tambahan (Tip):</span>
+                    <select id="tipAmount" class="bg-white"></select>
+                    <input type="number" id="customTip" class="hidden mt-2" placeholder="Masukkan jumlah tip kustom (cth: 7500)" min="0">
+                </label>
+            </div>
+
+        </div>
+
+        <!-- Total Cost Display (for form) -->
+        <div class="bg-green-100 rounded-lg p-4 flex justify-between items-center mt-6 shadow-inner">
+            <span class="text-lg font-bold text-green-800">Total Layanan (Termasuk Tip):</span>
+            <span class="text-2xl font-extrabold text-green-800" id="totalCostDisplayForm">Rp0</span>
+        </div>
+
+        <!-- Generate Invoice Button -->
+        <button id="generateInvoiceBtn"
+            class="mt-6 w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+            Buat Faktur
+        </button>
+    </div>
+
+    <!-- Invoice Display Container (Initially Hidden) -->
+    <div id="invoiceContainer" class="hidden bg-white rounded-xl shadow-2xl p-6 md:p-8 w-full max-w-md border border-gray-200">
+        <h2 class="text-3xl font-extrabold text-gray-800 mb-6 text-center">
+            <span class="text-green-600">Go</span><span class="text-gray-800">Ride</span> COMFORT
+        </h2>
+
+        <div class="text-sm text-gray-600 mb-4">
+            <p id="invoiceCustomerGreeting">Hai Yogi Ario,</p>
+            <p id="invoiceDate"></p>
+            <p id="invoiceOrderId"></p>
+        </div>
+
+        <p class="text-gray-700 mb-4">Makasih udah pesan <span id="invoiceServiceType">GoRide Comfort</span></p>
+
+        <div class="bg-green-100 rounded-lg p-4 flex justify-between items-center mb-6 shadow-inner">
+            <span class="text-lg font-bold text-green-800">Total dibayar</span>
+            <span class="text-2xl font-extrabold text-green-800" id="invoiceTotalPaid">Rp0</span>
+        </div>
+
+        <div class="mb-6">
+            <h3 class="invoice-section-title">Rincian pembayaran</h3>
+            <div class="invoice-item">
+                <span class="invoice-item-label">Biaya perjalanan</span>
+                <span class="invoice-item-value" id="invoiceBiayaPerjalanan">Rp0</span>
+            </div>
+            <div class="invoice-item">
+                <span class="invoice-item-label">Biaya jasa aplikasi</span>
+                <span class="invoice-item-value">Rp4.000</span>
+            </div>
+            <div class="invoice-item">
+                <span class="invoice-item-label">Biaya PerjalananAman+</span>
+                <span class="invoice-item-value">Rp1.000</span>
+            </div>
+            <div class="invoice-item" id="invoiceDiscountRow">
+                <span class="invoice-item-label" id="invoiceDiscountLabel">Diskon</span>
+                <span class="invoice-item-value text-red-600" id="invoiceDiskon">-Rp0</span>
+            </div>
+            <div class="invoice-item pt-2 border-t border-gray-200 mt-2">
+                <span class="invoice-item-label font-bold">Total pembayaran</span>
+                <span class="invoice-total" id="invoiceTotalPembayaran">Rp0</span>
+            </div>
+            <div class="invoice-item">
+                <span class="invoice-item-label">Dibayar pakai tunai</span>
+                <span class="invoice-item-value" id="invoiceDibayarTunai">Rp0</span>
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <h3 class="invoice-section-title">Detail perjalanan</h3>
+            <p class="text-gray-700 mb-2" id="invoiceDriverName"></p>
+            <p class="text-gray-600 text-sm mb-2">L4457AAY Honda Vario (Contoh)</p>
+            <p class="text-gray-600 text-sm mb-2">Jarak: 14.6 km (Contoh)</p>
+            <p class="text-gray-600 text-sm mb-2">Waktu perjalanan: 25 menit (Contoh)</p>
+            <p class="text-gray-700 mb-1" id="invoicePickupDetail"></p>
+            <p class="text-gray-700" id="invoiceDropoffDetail"></p>
+        </div>
+
+        <p class="text-xs text-gray-500 mb-6">
+            Perjalanan ini dijamin asuransi. Total yang tercantum adalah harga yang dibayarkan ketika pesanan selesai. Biaya tambahan seperti tip yang diberikan setelah pesanan selesai tidak dicantumkan di bukti pembayaran ini.
+        </p>
+
+        <!-- Download PDF Button -->
+        <button id="downloadPdfBtn"
+            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 ease-in-out transform hover:scale-105 mb-3">
+            Unduh Faktur PDF
+        </button>
+
+        <!-- Back Button -->
+        <button id="backToFormBtn"
+            class="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-3 px-4 rounded-lg shadow-lg transition duration-300 ease-in-out transform hover:scale-105">
+            Kembali ke Formulir
+        </button>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+        <span>Membuat PDF...</span>
+    </div>
+
+    <script>
+        // Get references to DOM elements
+        const formContainer = document.getElementById('formContainer');
+        const invoiceContainer = document.getElementById('invoiceContainer');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+
+        const customerNameInput = document.getElementById('customerName');
+        const driverNameInput = document.getElementById('driverName');
+        const pickupLocationInput = document.getElementById('pickupLocation');
+        const dropoffLocationInput = document.getElementById('dropoffLocation');
+        const serviceTypeSelect = document.getElementById('serviceType');
+        const originalServiceCostInput = document.getElementById('originalServiceCost'); // Renamed
+        const tipAmountSelect = document.getElementById('tipAmount');
+        const customTipInput = document.getElementById('customTip');
+        const totalCostDisplayForm = document.getElementById('totalCostDisplayForm');
+        const generateInvoiceBtn = document.getElementById('generateInvoiceBtn');
+        const backToFormBtn = document.getElementById('backToFormBtn');
+        const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+
+        // Invoice display elements
+        const invoiceCustomerGreeting = document.getElementById('invoiceCustomerGreeting');
+        const invoiceDate = document.getElementById('invoiceDate');
+        const invoiceOrderId = document.getElementById('invoiceOrderId');
+        const invoiceServiceType = document.getElementById('invoiceServiceType');
+        const invoiceTotalPaid = document.getElementById('invoiceTotalPaid');
+        const invoiceBiayaPerjalanan = document.getElementById('invoiceBiayaPerjalanan');
+        const invoiceDiscountRow = document.getElementById('invoiceDiscountRow'); // New element for discount row
+        const invoiceDiscountLabel = document.getElementById('invoiceDiscountLabel'); // New element for discount label
+        const invoiceDiskon = document.getElementById('invoiceDiskon'); // Updated ID for dynamic discount value
+        const invoiceTotalPembayaran = document.getElementById('invoiceTotalPembayaran');
+        const invoiceDibayarTunai = document.getElementById('invoiceDibayarTunai');
+        const invoiceDriverName = document.getElementById('invoiceDriverName');
+        const invoicePickupDetail = document.getElementById('invoicePickupDetail');
+        const invoiceDropoffDetail = document.getElementById('invoiceDropoffDetail');
+
+
+        // Define service types and tip options
+        const serviceTypes = [
+            'GoRide', 'GoRide Comfort', 'GoCar', 'GoCar Comfort', 'GoFood', 'GoMart',
+            'GoFood Sehat', 'GoFood Hemat', 'GoShop', 'GoDineIn', 'GoSend', 'GoTransit',
+            'GoBlue', 'GoBox', 'GoPay Pinjam', 'GoPay Later', 'GoTagihan', 'GoNearby',
+            'GoPulsa', 'GoInvestasi', 'GoGreen'
+        ];
+
+        const tipOptions = [
+            { label: 'Tidak Ada Tip', value: '0' },
+            { label: 'Rp500', value: '500' },
+            { label: 'Rp1.000', value: '1000' },
+            { label: 'Rp2.000', value: '2000' },
+            { label: 'Rp5.000', value: '5000' },
+            { label: 'Rp10.000', value: '10000' },
+            { label: 'Rp20.000', value: '20000' },
+            { label: 'Rp50.000', value: '50000' },
+            { label: 'Rp100.000', value: '100000' },
+            { label: 'Kustom', value: 'custom' }
+        ];
+
+        // Fixed costs as per PDF example
+        const BIAYA_JASA_APLIKASI = 4000;
+        const BIAYA_PERJALANAN_AMAN_PLUS = 1000;
+
+        // Function to format numbers as Indonesian Rupiah
+        const formatRupiah = (amount) => {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(amount);
+        };
+
+        // Function to generate a random order ID
+        const generateOrderId = () => {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = 'RB-';
+            for (let i = 0; i < 6; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            result += '-';
+            for (let i = 0; i < 7; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        };
+
+        // Function to get current date in Indonesian format
+        const getFormattedDate = () => {
+            const date = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            return date.toLocaleDateString('id-ID', options);
+        };
+
+        // Function to get current time in HH:MM format
+        const getFormattedTime = () => {
+            const date = new Date();
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            return `${hours}:${minutes}`;
+        };
+
+        // Function to calculate and update the total cost for the form (includes tip)
+        const updateTotalCostForm = () => {
+            const originalServiceCost = parseFloat(originalServiceCostInput.value) || 0;
+            let tip = 0;
+
+            if (tipAmountSelect.value === 'custom') {
+                tip = parseFloat(customTipInput.value) || 0;
+            } else {
+                tip = parseFloat(tipAmountSelect.value) || 0;
+            }
+
+            const total = originalServiceCost + tip;
+            totalCostDisplayForm.textContent = formatRupiah(total);
+        };
+
+        // Function to generate and display the invoice
+        const generateInvoice = () => {
+            const customerName = customerNameInput.value || 'Pelanggan Yth.';
+            const driverName = driverNameInput.value || 'Pengemudi Tidak Diketahui';
+            const pickupLocation = pickupLocationInput.value || 'Lokasi Penjemputan Tidak Diketahui';
+            const dropoffLocation = dropoffLocationInput.value || 'Lokasi Antar Tidak Diketahui';
+            const serviceType = serviceTypeSelect.value;
+            const originalServiceCost = parseFloat(originalServiceCostInput.value) || 0;
+
+            // Generate random discount percentage (5% to 100%)
+            const randomDiscountPercentage = Math.floor(Math.random() * (100 - 5 + 1)) + 5;
+            const calculatedDiscountAmount = originalServiceCost * (randomDiscountPercentage / 100);
+
+            // Calculate final travel cost after discount
+            const finalBiayaPerjalanan = originalServiceCost - calculatedDiscountAmount;
+
+            // Calculate invoice total based on PDF logic (excluding tip)
+            const invoiceSubtotal = finalBiayaPerjalanan + BIAYA_JASA_APLIKASI + BIAYA_PERJALANAN_AMAN_PLUS;
+            const invoiceTotalAfterDiscount = invoiceSubtotal; // No fixed DISKON_FAKTUR anymore, it's dynamic
+
+            // Populate invoice details
+            invoiceCustomerGreeting.textContent = `Hai ${customerName},`;
+            invoiceDate.textContent = getFormattedDate();
+            invoiceOrderId.textContent = `ID pesanan: ${generateOrderId()}`;
+            invoiceServiceType.textContent = serviceType;
+            invoiceTotalPaid.textContent = formatRupiah(invoiceTotalAfterDiscount);
+            invoiceBiayaPerjalanan.textContent = formatRupiah(finalBiayaPerjalanan);
+
+            // Update discount display
+            invoiceDiscountLabel.textContent = `Diskon (${randomDiscountPercentage}%)`;
+            invoiceDiskon.textContent = `-${formatRupiah(calculatedDiscountAmount)}`;
+
+            invoiceTotalPembayaran.textContent = formatRupiah(invoiceTotalAfterDiscount);
+            invoiceDibayarTunai.textContent = formatRupiah(invoiceTotalAfterDiscount); // Assuming paid by cash as per PDF
+
+            invoiceDriverName.textContent = driverName;
+            invoicePickupDetail.textContent = `Dijemput ${getFormattedDate()} jam ${getFormattedTime()} dari ${pickupLocation}`;
+            invoiceDropoffDetail.textContent = `Sampai ${getFormattedDate()} jam ${getFormattedTime()} di ${dropoffLocation}`;
+
+            // Hide form and show invoice
+            formContainer.classList.add('hidden');
+            invoiceContainer.classList.remove('hidden');
+        };
+
+        // Function to download the invoice as PDF
+        const downloadInvoicePdf = () => {
+            loadingOverlay.classList.remove('hidden'); // Show loading overlay
+
+            const element = document.getElementById('invoiceContainer');
+            // Clone the element to remove buttons from the PDF output
+            const clonedElement = element.cloneNode(true);
+            clonedElement.querySelector('#downloadPdfBtn').remove();
+            clonedElement.querySelector('#backToFormBtn').remove();
+
+            // Set options for PDF generation
+            const opt = {
+                margin: 10,
+                filename: `Faktur_GoRide_${customerNameInput.value.replace(/\s/g, '_') || 'Pelanggan'}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, logging: true, dpi: 192, letterRendering: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Generate PDF
+            html2pdf().set(opt).from(clonedElement).save().then(() => {
+                loadingOverlay.classList.add('hidden'); // Hide loading overlay after PDF is generated
+            }).catch(error => {
+                console.error("Error generating PDF:", error);
+                loadingOverlay.classList.add('hidden'); // Hide loading overlay on error
+                alert("Gagal membuat PDF. Silakan coba lagi."); // Use a custom modal for real app
+            });
+        };
+
+
+        // Event Listeners
+        originalServiceCostInput.addEventListener('input', updateTotalCostForm); // Updated ID
+        tipAmountSelect.addEventListener('change', () => {
+            // Show/hide custom tip input based on selection
+            if (tipAmountSelect.value === 'custom') {
+                customTipInput.classList.remove('hidden');
+            } else {
+                customTipInput.classList.add('hidden');
+                customTipInput.value = ''; // Clear custom tip value when not in use
+            }
+            updateTotalCostForm();
+        });
+        customTipInput.addEventListener('input', updateTotalCostForm);
+
+        generateInvoiceBtn.addEventListener('click', generateInvoice);
+        backToFormBtn.addEventListener('click', () => {
+            invoiceContainer.classList.add('hidden');
+            formContainer.classList.remove('hidden');
+        });
+        downloadPdfBtn.addEventListener('click', downloadInvoicePdf);
+
+        // Initial population of dropdowns and calculation on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Populate the service type dropdown
+            serviceTypes.forEach(service => {
+                const option = document.createElement('option');
+                option.value = service;
+                option.textContent = service;
+                serviceTypeSelect.appendChild(option);
+            });
+
+            // Populate the tip amount dropdown
+            tipOptions.forEach(optionData => {
+                const option = document.createElement('option');
+                option.value = optionData.value;
+                option.textContent = optionData.label;
+                tipAmountSelect.appendChild(option);
+            });
+
+            updateTotalCostForm(); // Initial calculation
+        });
+    </script>
+</body>
+</html>

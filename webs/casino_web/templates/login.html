@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="casino-card p-5">
+            <div class="text-center mb-4">
+                <i class="bi bi-person-circle" style="font-size: 3rem; color: #8b5cf6;"></i>
+                <h2 class="mt-3">Login</h2>
+                <p class="text-muted">Masuk ke akun Casino Simulator Anda</p>
+            </div>
+            
+            <form method="POST" action="{{ url_for('login') }}">
+                <div class="mb-3">
+                    <label for="user_id" class="form-label">User ID</label>
+                    <input type="text" class="form-control form-control-lg" id="user_id" 
+                           name="user_id" required placeholder="USER12345">
+                    <div class="form-text">User ID Anda diberikan saat registrasi</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control form-control-lg" id="password" 
+                           name="password" required>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-box-arrow-in-right"></i> Login
+                    </button>
+                </div>
+            </form>
+            
+            <div class="mt-4 text-center">
+                <p class="mb-0">
+                    Belum punya akun? 
+                    <a href="{{ url_for('register') }}" class="text-decoration-none">
+                        Daftar di sini
+                    </a>
+                </p>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-sm mt-3">
+                    <i class="bi bi-arrow-left"></i> Kembali ke Home
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

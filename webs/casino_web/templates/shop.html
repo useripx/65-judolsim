@@ -1,0 +1,817 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Panel - User Info & Balance -->
+    <div class="col-md-4 mb-4">
+        <div class="casino-card p-4">
+            <h3><i class="bi bi-person-circle"></i> User Info</h3>
+            
+            <div class="mt-4">
+                <div class="row">
+                    <div class="col-6">
+                        <div class="text-center p-3 bg-primary bg-opacity-10 rounded">
+                            <i class="bi bi-cash-stack fs-1 text-primary mb-2"></i>
+                            <h5 id="cashBalance">{{ format_rupiah(user.saldo_cash) }}</h5>
+                            <small>Cash Balance</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-center p-3 bg-warning bg-opacity-10 rounded">
+                            <i class="bi bi-coin fs-1 text-warning mb-2"></i>
+                            <h5 id="chipBalance">{{ format_chips(user.saldo_chip) }}</h5>
+                            <small>Chip Balance</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <h5><i class="bi bi-graph-up"></i> Addiction Rating</h5>
+                <div class="progress mt-2" style="height: 25px;">
+                    <div id="ratingBar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                         role="progressbar" style="width: {{ user.rating_kecanduan }}%">
+                        {{ "%.1f"|format(user.rating_kecanduan) }}%
+                    </div>
+                </div>
+                <small class="text-muted mt-1 d-block">
+                    Higher rating = Better bonuses on purchases!
+                </small>
+            </div>
+            
+            <div class="mt-4">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-lightbulb"></i> Buying Tips</h6>
+                    <ul class="mb-0 small">
+                        <li>Larger packages = Better value per chip</li>
+                        <li>First-time buyers get welcome bonus!</li>
+                        <li>Spend over 500k for surprise bonus</li>
+                        <li>VIP status unlocks at 1M total spend</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <a href="{{ url_for('deposit') }}" class="btn btn-primary w-100 mb-2">
+                    <i class="bi bi-plus-circle"></i> Add Cash
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+        
+        <!-- Purchase History -->
+        <div class="casino-card p-4 mt-4">
+            <h5><i class="bi bi-clock-history"></i> Recent Purchases</h5>
+            <div id="purchaseHistory" class="mt-3" style="max-height: 250px; overflow-y: auto;">
+                {% if user.purchase_history[-5:] %}
+                    {% for purchase in user.purchase_history[-5:]|reverse %}
+                    <div class="history-item mb-2 p-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-warning">{{ purchase.package }}</span>
+                            <small>{{ purchase.time.split(' ')[0] }}</small>
+                        </div>
+                        <div class="mt-1">
+                            <small class="text-muted">{{ purchase.time.split(' ')[1] }}</small>
+                        </div>
+                        <div class="d-flex justify-content-between mt-2">
+                            <div>
+                                <small class="text-danger">-{{ format_rupiah(purchase.amount) }}</small>
+                            </div>
+                            <div>
+                                <small class="text-success">+{{ purchase.chips|int|format_number }} chips</small>
+                            </div>
+                        </div>
+                        {% if purchase.bonus > 0 %}
+                        <div class="mt-1 text-end">
+                            <small class="text-info">
+                                <i class="bi bi-gift"></i> +{{ purchase.bonus|int|format_number }} bonus
+                            </small>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-cart-x" style="font-size: 2rem;"></i>
+                        <p class="mt-2">No purchases yet</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Right Panel - Shop Products -->
+    <div class="col-md-8">
+        <div class="casino-card p-4">
+            <div class="text-center mb-4">
+                <h1 class="display-5 fw-bold">🛒 CHIP SHOP</h1>
+                <p class="text-muted">Buy chips and get bonuses!</p>
+            </div>
+            
+            <!-- Packages Grid -->
+            <div class="row" id="packagesGrid">
+                {% for package in packages %}
+                {% set pkg_data = package.value %}
+                {% set total_chips = pkg_data.chip + pkg_data.bonus %}
+                {% set value_per_chip = pkg_data.harga / total_chips if total_chips > 0 else 0 %}
+                {% set is_affordable = user.saldo_cash >= pkg_data.harga %}
+                
+                <div class="col-md-6 mb-4">
+                    <div class="package-card {% if not is_affordable %}opacity-75{% endif %} 
+                                {% if pkg_data.harga >= 500000 %}premium{% endif %}">
+                        
+                        <!-- Package Header -->
+                        <div class="text-center mb-3">
+                            <div class="package-icon mb-2">
+                                {% if package.name == 'BRONZE' %}
+                                <i class="bi bi-award-fill fs-1 text-bronze"></i>
+                                {% elif package.name == 'SILVER' %}
+                                <i class="bi bi-award-fill fs-1 text-secondary"></i>
+                                {% elif package.name == 'GOLD' %}
+                                <i class="bi bi-award-fill fs-1 text-warning"></i>
+                                {% elif package.name == 'PLATINUM' %}
+                                <i class="bi bi-award-fill fs-1 text-info"></i>
+                                {% else %}
+                                <i class="bi bi-gem fs-1 text-primary"></i>
+                                {% endif %}
+                            </div>
+                            <h4 class="fw-bold">{{ pkg_data.nama }}</h4>
+                            {% if pkg_data.bonus > 0 %}
+                            <span class="badge bg-success">+{{ pkg_data.bonus|format_number }} BONUS</span>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Package Details -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span><i class="bi bi-tag"></i> Price:</span>
+                                <span class="fw-bold">{{ format_rupiah(pkg_data.harga) }}</span>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between mb-2">
+                                <span><i class="bi bi-coin"></i> Base Chips:</span>
+                                <span>{{ pkg_data.chip|format_number }}</span>
+                            </div>
+                            
+                            {% if pkg_data.bonus > 0 %}
+                            <div class="d-flex justify-content-between mb-2">
+                                <span><i class="bi bi-gift"></i> Bonus:</span>
+                                <span class="text-success">+{{ pkg_data.bonus|format_number }}</span>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="d-flex justify-content-between mb-2">
+                                <span><i class="bi bi-calculator"></i> Total:</span>
+                                <span class="fw-bold">{{ total_chips|format_number }} chips</span>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between">
+                                <span><i class="bi bi-graph-up"></i> Value:</span>
+                                <span>Rp {{ "%.2f"|format(value_per_chip) }}/chip</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Savings Indicator -->
+                        {% if total_chips > 10000 %}
+                        <div class="savings-indicator mb-3">
+                            <div class="progress" style="height: 8px;">
+                                {% set savings = (1 - (value_per_chip / 1)) * 100 %}
+                                <div class="progress-bar bg-success" style="width: {{ savings }}%"></div>
+                            </div>
+                            <small class="text-muted">
+                                Save {{ "%.1f"|format(savings) }}% vs single purchase
+                            </small>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Buy Button -->
+                        <form method="POST" action="{{ url_for('buy_chips') }}" 
+                              onsubmit="return confirmPurchase('{{ pkg_data.nama }}', {{ pkg_data.harga }})">
+                            <input type="hidden" name="package_id" value="{{ pkg_data.id }}">
+                            
+                            <button type="submit" class="btn w-100 
+                                {% if is_affordable %}
+                                    {% if package.name == 'DIAMOND' %}btn-primary
+                                    {% elif package.name == 'PLATINUM' %}btn-info
+                                    {% elif package.name == 'GOLD' %}btn-warning
+                                    {% elif package.name == 'SILVER' %}btn-secondary
+                                    {% else %}btn-outline-primary{% endif %}
+                                {% else %}
+                                    btn-outline-secondary
+                                {% endif %}"
+                                {% if not is_affordable %}disabled{% endif %}>
+                                
+                                {% if is_affordable %}
+                                    <i class="bi bi-cart-check"></i> BUY NOW
+                                {% else %}
+                                    <i class="bi bi-lock"></i> NEED {{ format_rupiah(pkg_data.harga - user.saldo_cash) }} MORE
+                                {% endif %}
+                            </button>
+                        </form>
+                        
+                        <!-- Quick Info -->
+                        <div class="mt-2 text-center">
+                            <small class="text-muted">
+                                {% if is_affordable %}
+                                    <i class="bi bi-check-circle text-success"></i> Affordable
+                                {% else %}
+                                    <i class="bi bi-x-circle text-danger"></i> Not enough cash
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Bulk Purchase Section -->
+            <div class="mt-5">
+                <div class="alert alert-warning">
+                    <h5><i class="bi bi-lightning-charge"></i> BULK DEAL!</h5>
+                    <p class="mb-2">Buy ALL packages at once for massive discount!</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Total Value:</strong> 2,435,000 chips
+                            <br>
+                            <strong>Bulk Price:</strong> <span class="text-decoration-line-through">{{ format_rupiah(2160000) }}</span> 
+                            <span class="text-success fw-bold">{{ format_rupiah(2000000) }}</span>
+                        </div>
+                        <button class="btn btn-danger" onclick="showBulkDeal()">
+                            <i class="bi bi-basket"></i> BUY ALL PACKAGES
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Comparison Table -->
+            <div class="mt-5">
+                <h4><i class="bi bi-bar-chart"></i> Package Comparison</h4>
+                <div class="table-responsive mt-3">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Package</th>
+                                <th>Price</th>
+                                <th>Chips</th>
+                                <th>Bonus</th>
+                                <th>Total</th>
+                                <th>Value/Chip</th>
+                                <th>Savings</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for package in packages %}
+                            {% set pkg_data = package.value %}
+                            {% set total_chips = pkg_data.chip + pkg_data.bonus %}
+                            {% set value_per_chip = pkg_data.harga / total_chips if total_chips > 0 else 0 %}
+                            {% set savings = (1 - (value_per_chip / 1)) * 100 %}
+                            
+                            <tr class="{% if user.saldo_cash >= pkg_data.harga %}table-success{% endif %}">
+                                <td>
+                                    <strong>{{ pkg_data.nama }}</strong>
+                                    {% if not loop.first %}
+                                    <br>
+                                    <small class="text-muted">
+                                        vs {{ packages[loop.index0 - 1].value.nama.split(' ')[1] }}: 
+                                        {{ ((total_chips / packages[loop.index0 - 1].value.chip) - 1) * 100 | round(1) }}% more chips
+                                    </small>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-bold">{{ format_rupiah(pkg_data.harga) }}</td>
+                                <td>{{ pkg_data.chip|format_number }}</td>
+                                <td class="text-success">
+                                    {% if pkg_data.bonus > 0 %}
+                                    +{{ pkg_data.bonus|format_number }}
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td class="fw-bold">{{ total_chips|format_number }}</td>
+                                <td>Rp {{ "%.2f"|format(value_per_chip) }}</td>
+                                <td>
+                                    <span class="badge {% if savings > 30 %}bg-success
+                                                    {% elif savings > 15 %}bg-info
+                                                    {% elif savings > 0 %}bg-warning
+                                                    {% else %}bg-secondary{% endif %}">
+                                        {{ "%.1f"|format(savings) }}%
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- VIP Section -->
+            {% if user.total_deposit >= 1000000 or user.is_vip %}
+            <div class="mt-5 vip-section">
+                <div class="alert alert-gradient text-white" style="background: linear-gradient(45deg, #ff6b6b, #ffa726);">
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <i class="bi bi-star-fill fs-1"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-1"><i class="bi bi-crown"></i> VIP MEMBER</h4>
+                            <p class="mb-0">You get 10% extra bonus on all purchases!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="mt-5">
+                <div class="alert alert-secondary">
+                    <h5><i class="bi bi-trophy"></i> Become VIP!</h5>
+                    <p class="mb-2">Spend {{ format_rupiah(1000000 - user.total_deposit) }} more to unlock VIP status</p>
+                    <div class="progress" style="height: 15px;">
+                        <div class="progress-bar bg-gradient" 
+                             style="width: {{ (user.total_deposit / 1000000) * 100 }}%">
+                            {{ "%.1f"|format((user.total_deposit / 1000000) * 100) }}%
+                        </div>
+                    </div>
+                    <small class="text-muted mt-2 d-block">
+                        VIP benefits: 10% extra bonus, priority support, exclusive packages
+                    </small>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Deal Modal -->
+<div class="modal fade" id="bulkDealModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="bi bi-lightning-charge"></i> BULK DEAL OFFER</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-4">
+                    <h3 class="text-warning">LIMITED TIME OFFER!</h3>
+                    <p>Get ALL packages at massive discount!</p>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h5>Regular Price</h5>
+                                <ul class="list-unstyled">
+                                    {% set total_regular = 0 %}
+                                    {% set total_chips_regular = 0 %}
+                                    {% for package in packages %}
+                                    {% set pkg_data = package.value %}
+                                    {% set total_regular = total_regular + pkg_data.harga %}
+                                    {% set total_chips_regular = total_chips_regular + pkg_data.chip + pkg_data.bonus %}
+                                    <li class="mb-1">
+                                        {{ pkg_data.nama }}: {{ format_rupiah(pkg_data.harga) }}
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                                <hr>
+                                <div class="d-flex justify-content-between">
+                                    <strong>Total:</strong>
+                                    <span class="text-decoration-line-through">{{ format_rupiah(total_regular) }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card bg-warning text-dark">
+                            <div class="card-body">
+                                <h5>Bulk Deal Price</h5>
+                                <ul class="list-unstyled">
+                                    {% for package in packages %}
+                                    {% set pkg_data = package.value %}
+                                    {% set bulk_price = pkg_data.harga * 0.9 %}
+                                    <li class="mb-1">
+                                        {{ pkg_data.nama }}: {{ format_rupiah(bulk_price|int) }}
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                                <hr>
+                                <div class="d-flex justify-content-between">
+                                    <strong>Total:</strong>
+                                    <span class="fw-bold">{{ format_rupiah(total_regular * 0.9|int) }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <div class="alert alert-success">
+                        <h4>You Save: {{ format_rupiah(total_regular * 0.1|int) }}!</h4>
+                        <p class="mb-0">Get {{ total_chips_regular|format_number }} chips total</p>
+                    </div>
+                    
+                    {% if user.saldo_cash >= total_regular * 0.9 %}
+                    <form method="POST" action="{{ url_for('buy_chips') }}" id="bulkPurchaseForm">
+                        <input type="hidden" name="package_id" value="all">
+                        <button type="submit" class="btn btn-danger btn-lg px-5">
+                            <i class="bi bi-lightning-charge"></i> PURCHASE BULK DEAL
+                        </button>
+                    </form>
+                    {% else %}
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        Need {{ format_rupiah((total_regular * 0.9) - user.saldo_cash) }} more cash!
+                    </div>
+                    <a href="{{ url_for('deposit') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Add Cash
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal fade" id="successModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-check-circle"></i> Purchase Successful!</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <i class="bi bi-gift" style="font-size: 4rem; color: #10b981;"></i>
+                <h4 class="mt-3" id="purchaseTitle">Package Purchased!</h4>
+                <p id="purchaseDetails">Your chips have been added to your account.</p>
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    <span id="bonusMessage"></span>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                    Continue Shopping
+                </button>
+                <a href="{{ url_for('slot') }}" class="btn btn-warning">
+                    <i class="bi bi-dice-5"></i> Play Now
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Format number helper
+function formatNumber(num) {
+    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+// Format Rupiah helper
+function formatRupiah(amount) {
+    return 'Rp ' + formatNumber(amount);
+}
+
+// Confirm purchase
+function confirmPurchase(packageName, packagePrice) {
+    return confirm(`Are you sure you want to buy ${packageName} for ${formatRupiah(packagePrice)}?`);
+}
+
+// Show bulk deal modal
+function showBulkDeal() {
+    const modal = new bootstrap.Modal(document.getElementById('bulkDealModal'));
+    modal.show();
+}
+
+// Show success modal
+function showSuccessModal(packageName, chipsGained, bonus) {
+    document.getElementById('purchaseTitle').textContent = `${packageName} Purchased!`;
+    document.getElementById('purchaseDetails').textContent = 
+        `You gained ${formatNumber(chipsGained)} chips!`;
+    
+    if (bonus > 0) {
+        document.getElementById('bonusMessage').textContent = 
+            `You received ${formatNumber(bonus)} bonus chips!`;
+    } else {
+        document.getElementById('bonusMessage').textContent = 
+            'Thank you for your purchase!';
+    }
+    
+    const modal = new bootstrap.Modal(document.getElementById('successModal'));
+    modal.show();
+}
+
+// Update balance real-time
+function updateBalance() {
+    fetch('/api/user_data')
+        .then(response => response.json())
+        .then(data => {
+            if (!data.error) {
+                // Update cash balance
+                const cashElem = document.getElementById('cashBalance');
+                if (cashElem) {
+                    cashElem.textContent = formatRupiah(data.cash);
+                }
+                
+                // Update chip balance
+                const chipElem = document.getElementById('chipBalance');
+                if (chipElem) {
+                    chipElem.textContent = formatNumber(data.chips) + ' chips';
+                }
+                
+                // Update rating bar
+                const ratingBar = document.getElementById('ratingBar');
+                if (ratingBar) {
+                    ratingBar.style.width = `${data.rating}%`;
+                    ratingBar.textContent = `${data.rating.toFixed(1)}%`;
+                }
+                
+                // Update package affordibility
+                updatePackageAffordability(data.cash);
+            }
+        })
+        .catch(error => console.error('Error updating balance:', error));
+}
+
+// Update package affordability
+function updatePackageAffordability(currentCash) {
+    document.querySelectorAll('.package-card').forEach(card => {
+        const priceElem = card.querySelector('.fw-bold');
+        if (priceElem) {
+            const priceText = priceElem.textContent.replace(/[^\d]/g, '');
+            const price = parseInt(priceText);
+            
+            const button = card.querySelector('button');
+            if (button) {
+                if (currentCash >= price) {
+                    button.disabled = false;
+                    button.classList.remove('btn-outline-secondary');
+                    
+                    // Set appropriate button class based on package
+                    const packageName = card.querySelector('h4').textContent;
+                    if (packageName.includes('Diamond')) {
+                        button.classList.add('btn-primary');
+                    } else if (packageName.includes('Platinum')) {
+                        button.classList.add('btn-info');
+                    } else if (packageName.includes('Gold')) {
+                        button.classList.add('btn-warning');
+                    } else if (packageName.includes('Silver')) {
+                        button.classList.add('btn-secondary');
+                    } else {
+                        button.classList.add('btn-outline-primary');
+                    }
+                    
+                    // Update button text
+                    button.innerHTML = '<i class="bi bi-cart-check"></i> BUY NOW';
+                    
+                    // Update status
+                    const status = card.querySelector('.text-muted small');
+                    if (status) {
+                        status.innerHTML = '<i class="bi bi-check-circle text-success"></i> Affordable';
+                    }
+                    
+                    card.classList.remove('opacity-75');
+                } else {
+                    button.disabled = true;
+                    button.classList.remove('btn-primary', 'btn-info', 'btn-warning', 'btn-secondary', 'btn-outline-primary');
+                    button.classList.add('btn-outline-secondary');
+                    
+                    const needed = price - currentCash;
+                    button.innerHTML = `<i class="bi bi-lock"></i> NEED ${formatRupiah(needed)} MORE`;
+                    
+                    // Update status
+                    const status = card.querySelector('.text-muted small');
+                    if (status) {
+                        status.innerHTML = '<i class="bi bi-x-circle text-danger"></i> Not enough cash';
+                    }
+                    
+                    card.classList.add('opacity-75');
+                }
+            }
+        }
+    });
+}
+
+// Handle form submission
+document.addEventListener('DOMContentLoaded', function() {
+    // Intercept form submissions
+    document.querySelectorAll('form[action="/buy_chips"]').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const packageId = formData.get('package_id');
+            
+            fetch('/buy_chips', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.redirected) {
+                    window.location.href = response.url;
+                }
+                return response.text();
+            })
+            .then(() => {
+                // Update balance after purchase
+                setTimeout(updateBalance, 500);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        });
+    });
+    
+    // Check for success message in URL
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('success')) {
+        const packageName = urlParams.get('package') || 'Package';
+        const chips = urlParams.get('chips') || '0';
+        const bonus = urlParams.get('bonus') || '0';
+        
+        showSuccessModal(packageName, parseInt(chips), parseInt(bonus));
+        
+        // Clean URL
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    
+    // Initialize
+    updateBalance();
+    
+    // Auto update every 30 seconds
+    setInterval(updateBalance, 30000);
+    
+    // Add hover effects to packages
+    document.querySelectorAll('.package-card').forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+            this.style.boxShadow = '0 10px 30px rgba(0, 0, 0, 0.15)';
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = '0 5px 15px rgba(0, 0, 0, 0.1)';
+        });
+    });
+});
+</script>
+
+<style>
+.package-card {
+    background: white;
+    border: 2px solid #e5e7eb;
+    border-radius: 15px;
+    padding: 20px;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    height: 100%;
+}
+
+.package-card:hover {
+    border-color: #8b5cf6;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+.package-card.premium {
+    border-color: #f59e0b;
+    background: linear-gradient(135deg, #fef3c7, #fff);
+    position: relative;
+    overflow: hidden;
+}
+
+.package-card.premium::before {
+    content: "⭐ PREMIUM";
+    position: absolute;
+    top: 10px;
+    right: -30px;
+    background: #f59e0b;
+    color: white;
+    padding: 5px 30px;
+    transform: rotate(45deg);
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.text-bronze {
+    color: #cd7f32 !important;
+}
+
+.package-icon {
+    font-size: 3rem;
+}
+
+.savings-indicator .progress {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.savings-indicator .progress-bar {
+    background: linear-gradient(90deg, #10b981, #059669);
+}
+
+.history-item {
+    background: white;
+    border-left: 4px solid #8b5cf6;
+    margin-bottom: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
+}
+
+.history-item:hover {
+    transform: translateX(5px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+}
+
+.table th {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+}
+
+.table-success {
+    background-color: rgba(16, 185, 129, 0.1) !important;
+}
+
+.bg-gradient {
+    background: linear-gradient(90deg, #8b5cf6, #ec4899) !important;
+}
+
+.alert-gradient {
+    background: linear-gradient(45deg, #8b5cf6, #ec4899) !important;
+    color: white;
+    border: none;
+}
+
+.opacity-75 {
+    opacity: 0.75;
+}
+
+.vip-section {
+    animation: glow 2s infinite alternate;
+}
+
+@keyframes glow {
+    from {
+        box-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+    }
+    to {
+        box-shadow: 0 0 20px rgba(255, 107, 107, 0.8);
+    }
+}
+
+.btn-lg {
+    padding: 15px 40px;
+    font-size: 1.2rem;
+    border-radius: 50px;
+}
+
+.btn-primary {
+    background: linear-gradient(45deg, #8b5cf6, #7c3aed);
+    border: none;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(45deg, #7c3aed, #6d28d9);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(139, 92, 246, 0.3);
+}
+
+.btn-warning {
+    background: linear-gradient(45deg, #f59e0b, #d97706);
+    border: none;
+    color: white;
+}
+
+.btn-warning:hover {
+    background: linear-gradient(45deg, #d97706, #b45309);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(245, 158, 11, 0.3);
+}
+
+.btn-danger {
+    background: linear-gradient(45deg, #ef4444, #dc2626);
+    border: none;
+}
+
+.btn-danger:hover {
+    background: linear-gradient(45deg, #dc2626, #b91c1c);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(239, 68, 68, 0.3);
+}
+
+@media (max-width: 768px) {
+    .package-card {
+        margin-bottom: 20px;
+    }
+    
+    .btn-lg {
+        padding: 12px 30px;
+        font-size: 1rem;
+    }
+}
+</style>
+{% endblock %}

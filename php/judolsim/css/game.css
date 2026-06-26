@@ -1,0 +1,768 @@
+/* Game Specific Styles */
+
+/* Slot Machine Container */
+.slot-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Slot Machine */
+.slot-machine {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border-radius: 25px;
+    padding: 40px;
+    margin-bottom: 40px;
+    box-shadow: 
+        0 20px 60px rgba(0, 0, 0, 0.6),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    position: relative;
+    overflow: hidden;
+    border: 3px solid #e94560;
+}
+
+.slot-machine::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(
+        circle at 30% 30%,
+        rgba(233, 69, 96, 0.1) 0%,
+        transparent 50%
+    );
+    pointer-events: none;
+}
+
+.slot-machine::after {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    pointer-events: none;
+}
+
+/* Reels Container */
+.reels-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 30px;
+    margin: 40px 0;
+    perspective: 1000px;
+}
+
+.reel-frame {
+    width: 140px;
+    height: 140px;
+    background: linear-gradient(135deg, #0f3460, #1a1a2e);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    border: 3px solid #e94560;
+    box-shadow: 
+        0 10px 30px rgba(0, 0, 0, 0.5),
+        inset 0 0 20px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+}
+
+.reel-frame::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+        45deg,
+        transparent 45%,
+        rgba(255, 255, 255, 0.1) 50%,
+        transparent 55%
+    );
+    animation: shine 3s infinite linear;
+}
+
+@keyframes shine {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.reel {
+    width: 100px;
+    height: 100px;
+    background: linear-gradient(135deg, #0f3460, #1a1a2e);
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 60px;
+    transform-style: preserve-3d;
+    transition: transform 0.5s ease-out;
+    box-shadow: 
+        0 5px 15px rgba(0, 0, 0, 0.3),
+        inset 0 0 10px rgba(0, 0, 0, 0.2);
+}
+
+.reel.spinning {
+    animation: spin 0.1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotateX(0deg); }
+    100% { transform: rotateX(360deg); }
+}
+
+.reel.jackpot {
+    animation: jackpotGlow 0.5s infinite alternate;
+}
+
+@keyframes jackpotGlow {
+    from {
+        box-shadow: 
+            0 0 10px #ffd700,
+            0 0 20px #ffd700,
+            0 0 30px #ffd700;
+    }
+    to {
+        box-shadow: 
+            0 0 20px #ffd700,
+            0 0 30px #ffd700,
+            0 0 40px #ffd700;
+    }
+}
+
+/* Bet Controls */
+.bet-controls {
+    background: rgba(15, 52, 96, 0.5);
+    border-radius: 20px;
+    padding: 30px;
+    margin: 30px 0;
+    border: 2px solid rgba(233, 69, 96, 0.3);
+    backdrop-filter: blur(10px);
+}
+
+.bet-amounts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.bet-button {
+    background: linear-gradient(135deg, #1a1a2e, #0f3460);
+    border: 2px solid #e94560;
+    color: white;
+    padding: 15px;
+    border-radius: 15px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    text-align: center;
+}
+
+.bet-button:hover {
+    background: linear-gradient(135deg, #e94560, #ff6b8b);
+    transform: translateY(-3px);
+    box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+}
+
+.bet-button.active {
+    background: linear-gradient(135deg, #e94560, #ff6b8b);
+    border-color: #ffd700;
+    box-shadow: 0 0 20px rgba(233, 69, 96, 0.6);
+}
+
+.bet-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+/* Custom Bet Input */
+.custom-bet {
+    background: rgba(26, 26, 46, 0.8);
+    border: 2px solid #0f3460;
+    border-radius: 15px;
+    padding: 15px;
+    transition: all 0.3s ease;
+}
+
+.custom-bet:focus-within {
+    border-color: #e94560;
+    box-shadow: 0 0 20px rgba(233, 69, 96, 0.3);
+}
+
+.custom-bet input {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-align: center;
+    width: 100%;
+    outline: none;
+}
+
+.custom-bet input::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+/* Spin Button */
+.spin-button {
+    background: linear-gradient(135deg, #e94560, #ff6b8b);
+    border: none;
+    color: white;
+    padding: 20px 40px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    position: relative;
+    overflow: hidden;
+    display: block;
+    margin: 30px auto;
+    min-width: 200px;
+    box-shadow: 0 10px 30px rgba(233, 69, 96, 0.4);
+}
+
+.spin-button:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(233, 69, 96, 0.6);
+}
+
+.spin-button:active {
+    transform: translateY(-2px);
+}
+
+.spin-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.spin-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.2),
+        transparent
+    );
+    transition: left 0.5s;
+}
+
+.spin-button:hover::before {
+    left: 100%;
+}
+
+/* Win Animation */
+.win-animation {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.5s ease;
+}
+
+.win-animation.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.win-content {
+    text-align: center;
+    animation: winPulse 2s infinite alternate;
+}
+
+@keyframes winPulse {
+    from {
+        transform: scale(1);
+    }
+    to {
+        transform: scale(1.05);
+    }
+}
+
+.win-content h1 {
+    font-size: 5rem;
+    color: #ffd700;
+    text-shadow: 
+        0 0 10px #ffd700,
+        0 0 20px #ffd700,
+        0 0 30px #ffd700;
+    margin-bottom: 20px;
+    animation: bounce 1s infinite alternate;
+}
+
+@keyframes bounce {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(-20px);
+    }
+}
+
+.win-amount {
+    font-size: 4rem;
+    font-weight: 900;
+    color: #28a745;
+    text-shadow: 
+        0 0 10px #28a745,
+        0 0 20px #28a745;
+    margin: 20px 0;
+}
+
+/* Game Stats */
+.game-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin: 30px 0;
+}
+
+.stat-item {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+}
+
+.stat-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    transform: translateY(-5px);
+}
+
+.stat-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    background: linear-gradient(45deg, #e94560, #ffd700);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.7);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* Recent Games */
+.recent-games {
+    margin-top: 40px;
+}
+
+.game-history-item {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.3s ease;
+    border-left: 4px solid transparent;
+}
+
+.game-history-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    transform: translateX(5px);
+}
+
+.game-history-item.win {
+    border-left-color: #28a745;
+}
+
+.game-history-item.loss {
+    border-left-color: #e94560;
+}
+
+.game-history-item.jackpot {
+    border-left-color: #ffd700;
+    animation: pulse 2s infinite;
+}
+
+.game-result {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.game-symbols {
+    font-size: 1.5rem;
+}
+
+.game-details {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+/* Jackpot Display */
+.jackpot-display {
+    background: linear-gradient(135deg, #ffd700, #ff9800);
+    border-radius: 20px;
+    padding: 20px;
+    margin: 30px 0;
+    text-align: center;
+    color: #000;
+    animation: jackpotPulse 2s infinite;
+    position: relative;
+    overflow: hidden;
+    border: 3px solid #ff9800;
+}
+
+@keyframes jackpotPulse {
+    0%, 100% {
+        box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    }
+    50% {
+        box-shadow: 0 0 40px rgba(255, 215, 0, 0.8);
+    }
+}
+
+.jackpot-display::before {
+    content: '🎰';
+    position: absolute;
+    font-size: 4rem;
+    opacity: 0.2;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.jackpot-amount {
+    font-size: 3rem;
+    font-weight: 900;
+    margin: 10px 0;
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+/* Game Instructions */
+.game-instructions {
+    background: rgba(15, 52, 96, 0.5);
+    border-radius: 15px;
+    padding: 25px;
+    margin-top: 40px;
+    border: 2px solid rgba(233, 69, 96, 0.3);
+}
+
+.instructions-list {
+    list-style: none;
+    padding: 0;
+}
+
+.instructions-list li {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+}
+
+.instructions-list li:last-child {
+    border-bottom: none;
+}
+
+.instructions-list i {
+    color: #e94560;
+    margin-right: 15px;
+    font-size: 1.2rem;
+}
+
+/* Responsive Design */
+@media (max-width: 992px) {
+    .reels-container {
+        gap: 20px;
+    }
+    
+    .reel-frame {
+        width: 120px;
+        height: 120px;
+    }
+    
+    .reel {
+        width: 85px;
+        height: 85px;
+        font-size: 50px;
+    }
+    
+    .win-content h1 {
+        font-size: 3.5rem;
+    }
+    
+    .win-amount {
+        font-size: 3rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .slot-machine {
+        padding: 25px;
+    }
+    
+    .reels-container {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .reel-frame {
+        width: 100px;
+        height: 100px;
+    }
+    
+    .reel {
+        width: 70px;
+        height: 70px;
+        font-size: 40px;
+    }
+    
+    .bet-amounts {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .game-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .spin-button {
+        padding: 15px 30px;
+        font-size: 1.2rem;
+        min-width: 150px;
+    }
+    
+    .win-content h1 {
+        font-size: 2.5rem;
+    }
+    
+    .win-amount {
+        font-size: 2.2rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .slot-container {
+        padding: 10px;
+    }
+    
+    .slot-machine {
+        padding: 20px;
+        border-width: 2px;
+    }
+    
+    .reel-frame {
+        width: 80px;
+        height: 80px;
+    }
+    
+    .reel {
+        width: 55px;
+        height: 55px;
+        font-size: 30px;
+    }
+    
+    .bet-amounts {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .game-stats {
+        grid-template-columns: 1fr;
+    }
+    
+    .jackpot-display {
+        padding: 15px;
+    }
+    
+    .jackpot-amount {
+        font-size: 2rem;
+    }
+    
+    .game-history-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    
+    .game-details {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+/* Sound Controls */
+.sound-controls {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+
+.sound-toggle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(26, 26, 46, 0.9);
+    border: 2px solid #e94560;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 1.2rem;
+}
+
+.sound-toggle:hover {
+    background: #e94560;
+    transform: scale(1.1);
+}
+
+/* Loading Indicator */
+.game-loading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(26, 26, 46, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    border-radius: inherit;
+}
+
+.loading-spinner {
+    width: 50px;
+    height: 50px;
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-top-color: #e94560;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+/* Confetti Effect */
+.confetti {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: #e94560;
+    top: -10px;
+    animation: fall linear forwards;
+}
+
+.confetti:nth-child(2n) {
+    background: #ffd700;
+}
+
+.confetti:nth-child(3n) {
+    background: #28a745;
+}
+
+.confetti:nth-child(4n) {
+    background: #0f3460;
+}
+
+@keyframes fall {
+    to {
+        transform: translateY(100vh) rotate(360deg);
+    }
+}
+
+/* Game Balance */
+.game-balance {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    border-radius: 15px;
+    padding: 25px;
+    color: white;
+    text-align: center;
+    margin-bottom: 30px;
+    position: relative;
+    overflow: hidden;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.game-balance::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+        45deg,
+        transparent 45%,
+        rgba(255, 255, 255, 0.1) 50%,
+        transparent 55%
+    );
+    animation: shine 2s infinite linear;
+}
+
+.balance-amount {
+    font-size: 3rem;
+    font-weight: 900;
+    margin: 10px 0;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.balance-label {
+    font-size: 1rem;
+    opacity: 0.9;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* Game Controls Info */
+.game-controls-info {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    padding: 15px;
+    margin-top: 20px;
+    border-left: 4px solid #e94560;
+}
+
+.game-controls-info h6 {
+    color: #e94560;
+    margin-bottom: 10px;
+}
+
+.game-controls-info ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
+
+.game-controls-info li {
+    padding: 5px 0;
+}

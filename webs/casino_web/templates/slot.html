@@ -1,0 +1,798 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Panel - Game Info -->
+    <div class="col-md-4 mb-4">
+        <div class="casino-card p-4">
+            <h3><i class="bi bi-info-circle"></i> Game Info</h3>
+            
+            <div class="mt-4">
+                <div class="alert alert-info">
+                    <h5><i class="bi bi-dice-5"></i> Slot Machine Rules</h5>
+                    <ul class="mb-0">
+                        <li>Minimum bet: <strong>100 chips</strong></li>
+                        <li>Maximum bet: <strong>10,000 chips</strong></li>
+                        <li>3 same symbols: <span class="badge bg-warning">JACKPOT (10x)</span></li>
+                        <li>2 same symbols: <span class="badge bg-success">WIN (3x)</span></li>
+                        <li>No matches: <span class="badge bg-danger">LOSE</span></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <h5><i class="bi bi-coin"></i> Your Chips</h5>
+                <div class="balance-card" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                    <h2 id="chipBalance" class="text-center">{{ format_chips(user.saldo_chip) }}</h2>
+                    <div class="text-center">
+                        <small>Chip Balance</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <h5><i class="bi bi-trophy"></i> Statistics</h5>
+                <div class="row mt-3">
+                    <div class="col-6">
+                        <div class="text-center p-3 bg-success bg-opacity-10 rounded">
+                            <h5 class="text-success" id="totalWins">{{ format_chips(user.total_menang) }}</h5>
+                            <small>Total Wins</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-center p-3 bg-danger bg-opacity-10 rounded">
+                            <h5 class="text-danger" id="totalLosses">{{ format_chips(user.total_kalah) }}</h5>
+                            <small>Total Losses</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 text-center">
+                    <strong>Total Spins:</strong> <span id="totalSpins">{{ user.jumlah_spin }}</span>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <a href="{{ url_for('shop') }}" class="btn btn-warning w-100">
+                    <i class="bi bi-shop"></i> Buy More Chips
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary w-100 mt-2">
+                    <i class="bi bi-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+        
+        <!-- Recent Games -->
+        <div class="casino-card p-4 mt-4">
+            <h5><i class="bi bi-clock-history"></i> Recent Games</h5>
+            <div id="recentGames" class="mt-3" style="max-height: 200px; overflow-y: auto;">
+                {% if user.game_history[-5:] %}
+                    {% for game in user.game_history[-5:]|reverse %}
+                    <div class="history-item mb-2 p-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge {% if game.type == 'JACKPOT' %}bg-warning{% elif game.type == 'MENANG' %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ game.type }}
+                            </span>
+                            <small>{{ game.time.split(' ')[1] }}</small>
+                        </div>
+                        <div class="mt-1">
+                            <strong>{{ ' '.join(game.result) }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <small>Bet: {{ game.bet|int|format_number }} chips</small>
+                            <small class="{% if game.win > 0 %}text-success{% else %}text-danger{% endif %}">
+                                {% if game.win > 0 %}+{% endif %}{{ game.win|int|format_number }} chips
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-info-circle"></i> No games played yet
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Right Panel - Slot Machine -->
+    <div class="col-md-8">
+        <div class="casino-card p-4">
+            <div class="text-center mb-4">
+                <h1 class="display-5 fw-bold">🎰 SLOT MACHINE</h1>
+                <p class="text-muted">Spin and win big!</p>
+            </div>
+            
+            <!-- Slot Display -->
+            <div class="slot-machine mb-5">
+                <div class="slot-display mb-4">
+                    <div class="d-flex justify-content-center mb-4">
+                        <div class="slot-reel" id="reel1">🍒</div>
+                        <div class="slot-reel" id="reel2">⭐</div>
+                        <div class="slot-reel" id="reel3">💎</div>
+                    </div>
+                    
+                    <div class="result-display mb-4">
+                        <div id="slotResult" class="slot-result d-none">
+                            <!-- Result will appear here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Bet Controls -->
+                <div class="bet-controls mb-4">
+                    <h5 class="text-center mb-3"><i class="bi bi-coin"></i> Bet Amount</h5>
+                    
+                    <div class="text-center mb-3">
+                        <input type="range" class="form-range" id="betSlider" min="100" max="10000000000" 
+                               step="100" value="100" style="max-width: 400px; margin: 0 auto;">
+                        <div class="d-flex justify-content-between mt-1" style="max-width: 400px; margin: 0 auto;">
+                            <small>100</small>
+                            <small id="currentBetValue">100</small>
+                            <small>10000000000</small>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mb-3">
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-outline-primary bet-button" data-bet="100" onclick="selectBetAmount(100)">
+                                100
+                            </button>
+                            <button type="button" class="btn btn-outline-primary bet-button" data-bet="500" onclick="selectBetAmount(500)">
+                                500
+                            </button>
+                            <button type="button" class="btn btn-outline-primary bet-button" data-bet="1000" onclick="selectBetAmount(1000)">
+                                1,000
+                            </button>
+                            <button type="button" class="btn btn-outline-primary bet-button" data-bet="5000" onclick="selectBetAmount(5000)">
+                                5,000
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <div class="input-group" style="max-width: 300px; margin: 0 auto;">
+                            <span class="input-group-text">Bet</span>
+                            <input type="number" class="form-control" id="betAmount" 
+                                   value="100" min="100" max="10000000000" step="100">
+                            <span class="input-group-text">chips</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Spin Button -->
+                <div class="text-center">
+                    <button id="spinBtn" class="spin-button" onclick="playSlotGame()">
+                        <i class="bi bi-play-circle"></i> SPIN
+                    </button>
+                    
+                    <div class="mt-3">
+                        <button id="autoSpinBtn" class="btn btn-outline-warning" onclick="toggleAutoSpin()">
+                            <i class="bi bi-play-circle"></i> Auto Spin (x5)
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Game History -->
+            <div class="mt-5">
+                <h4><i class="bi bi-bar-chart"></i> Winning Patterns</h4>
+                <div class="row mt-3">
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center p-3 border rounded">
+                            <div class="fs-3 mb-2">🍒 🍒 🍒</div>
+                            <h5 class="text-warning">JACKPOT</h5>
+                            <p class="mb-0">10x Bet</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center p-3 border rounded">
+                            <div class="fs-3 mb-2">💎 💎 💎</div>
+                            <h5 class="text-warning">JACKPOT</h5>
+                            <p class="mb-0">10x Bet</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center p-3 border rounded">
+                            <div class="fs-3 mb-2">⭐ ⭐ ⭐</div>
+                            <h5 class="text-warning">JACKPOT</h5>
+                            <p class="mb-0">10x Bet</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Auto Spin Modal -->
+<div class="modal fade" id="autoSpinModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">🎰 Auto Spin</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <h3 id="autoSpinCount">5</h3>
+                    <p>spins remaining</p>
+                </div>
+                <div class="progress mb-3">
+                    <div id="autoSpinProgress" class="progress-bar progress-bar-striped progress-bar-animated" 
+                         style="width: 0%"></div>
+                </div>
+                <div id="autoSpinResults" class="mb-3" style="max-height: 200px; overflow-y: auto;">
+                    <!-- Results will appear here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="stopAutoSpin()">Stop</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Format number helper
+function formatNumber(num) {
+    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+// Initialize variables
+let autoSpinActive = false;
+let autoSpinCount = 5;
+let autoSpinInterval;
+
+// Select bet amount
+function selectBetAmount(amount) {
+    document.getElementById('betAmount').value = amount;
+    document.getElementById('betSlider').value = amount;
+    document.getElementById('currentBetValue').textContent = formatNumber(amount);
+    
+    // Update button styles
+    document.querySelectorAll('.bet-button').forEach(btn => {
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-outline-primary');
+    });
+    
+    const selectedBtn = document.querySelector(`[data-bet="${amount}"]`);
+    if (selectedBtn) {
+        selectedBtn.classList.remove('btn-outline-primary');
+        selectedBtn.classList.add('btn-primary');
+    }
+}
+
+// Update slider value
+document.getElementById('betSlider').addEventListener('input', function() {
+    const value = parseInt(this.value);
+    document.getElementById('betAmount').value = value;
+    document.getElementById('currentBetValue').textContent = formatNumber(value);
+    selectBetAmount(value);
+});
+
+// Update input value
+document.getElementById('betAmount').addEventListener('change', function() {
+    let value = parseInt(this.value);
+    if (value < 100) value = 100;
+    if (value > 10000000000) value = 10000000000;
+    value = Math.floor(value / 100) * 100; // Round to nearest 100
+    
+    this.value = value;
+    document.getElementById('betSlider').value = value;
+    document.getElementById('currentBetValue').textContent = formatNumber(value);
+    selectBetAmount(value);
+});
+
+// Animate slot reels
+function animateSlot(reelElement, symbols, finalSymbol) {
+    return new Promise((resolve) => {
+        let currentIndex = 0;
+        const interval = 80;
+        const duration = 1500;
+        const steps = duration / interval;
+        
+        let step = 0;
+        const animation = setInterval(() => {
+            reelElement.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+            step++;
+            
+            if (step >= steps) {
+                clearInterval(animation);
+                reelElement.textContent = finalSymbol;
+                resolve();
+            }
+        }, interval);
+    });
+}
+
+// Play sound effect
+function playSound(type) {
+    const sounds = {
+        'win': 'https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3',
+        'jackpot': 'https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3',
+        'lose': 'https://assets.mixkit.co/sfx/preview/mixkit-retro-game-emergency-alarm-1000.mp3'
+    };
+    
+    if (sounds[type]) {
+        const audio = new Audio(sounds[type]);
+        audio.volume = 0.3;
+        audio.play().catch(e => console.log("Audio play failed:", e));
+    }
+}
+
+// Play slot game
+async function playSlotGame() {
+    const spinBtn = document.getElementById('spinBtn');
+    const resultDiv = document.getElementById('slotResult');
+    const betAmount = parseInt(document.getElementById('betAmount').value);
+    
+    // Validasi
+    if (betAmount < 100 || betAmount > 10000000000) {
+        alert('Bet amount must be between 100 and 10,000 chips!');
+        return;
+    }
+    
+    // Disable button
+    spinBtn.disabled = true;
+    spinBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Spinning...';
+    
+    try {
+        // Kirim request ke server
+        const response = await fetch('/play_slot', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `bet_amount=${betAmount}`
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            // Reset result display
+            resultDiv.className = 'slot-result d-none';
+            
+            // Animasi reel
+            const reelElements = [
+                document.getElementById('reel1'),
+                document.getElementById('reel2'),
+                document.getElementById('reel3')
+            ];
+            const symbols = ['🍒', '⭐', '🔔', '7️⃣', '💎'];
+            
+            // Animate each reel sequentially
+            for (let i = 0; i < reelElements.length; i++) {
+                await animateSlot(reelElements[i], symbols, result.result[i]);
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+            
+            // Tampilkan hasil
+            resultDiv.className = 'slot-result';
+            resultDiv.classList.add(`slot-${result.win_type.toLowerCase()}`);
+            
+            let resultText = '';
+            if (result.win_type === 'JACKPOT') {
+                resultText = `🎉 JACKPOT! You won ${formatNumber(result.win_amount)} chips!`;
+                playSound('jackpot');
+                
+                // Confetti effect for jackpot
+                createConfetti();
+            } else if (result.win_type === 'MENANG') {
+                resultText = `🎉 You won ${formatNumber(result.win_amount)} chips!`;
+                playSound('win');
+            } else {
+                resultText = `😢 You lost ${formatNumber(result.bet_amount)} chips`;
+                playSound('lose');
+            }
+            
+            resultDiv.innerHTML = `
+                <div class="fs-4">${resultText}</div>
+                <div class="fs-6 mt-2">New balance: ${formatNumber(result.new_chips)} chips</div>
+            `;
+            
+            // Update UI
+            updateGameUI(result);
+            
+            // Tambahkan ke recent games
+            addRecentGame(result);
+            
+        } else {
+            alert(result.message);
+        }
+        
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error playing slot! Please try again.');
+    } finally {
+        // Enable button
+        spinBtn.disabled = false;
+        spinBtn.innerHTML = '<i class="bi bi-play-circle"></i> SPIN';
+    }
+}
+
+// Update game UI after spin
+function updateGameUI(result) {
+    // Update chip balance
+    document.getElementById('chipBalance').textContent = formatNumber(result.new_chips) + ' chips';
+    
+    // Update statistics (increment locally)
+    const totalWinsElem = document.getElementById('totalWins');
+    const totalLossesElem = document.getElementById('totalLosses');
+    const totalSpinsElem = document.getElementById('totalSpins');
+    
+    let totalWins = parseInt(totalWinsElem.textContent.replace(/,/g, ''));
+    let totalLosses = parseInt(totalLossesElem.textContent.replace(/,/g, ''));
+    let totalSpins = parseInt(totalSpinsElem.textContent);
+    
+    if (result.win_amount > 0) {
+        totalWins += result.win_amount;
+    } else {
+        totalLosses += result.bet_amount;
+    }
+    totalSpins += 1;
+    
+    totalWinsElem.textContent = formatNumber(totalWins) + ' chips';
+    totalLossesElem.textContent = formatNumber(totalLosses) + ' chips';
+    totalSpinsElem.textContent = totalSpins;
+}
+
+// Add game to recent games
+function addRecentGame(result) {
+    const recentGamesDiv = document.getElementById('recentGames');
+    const now = new Date();
+    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+    
+    const gameTypeClass = result.win_type === 'JACKPOT' ? 'bg-warning' : 
+                         result.win_type === 'MENANG' ? 'bg-success' : 'bg-danger';
+    
+    const gameHtml = `
+        <div class="history-item mb-2 p-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="badge ${gameTypeClass}">${result.win_type}</span>
+                <small>${timeStr}</small>
+            </div>
+            <div class="mt-1">
+                <strong>${result.result.join(' ')}</strong>
+            </div>
+            <div class="d-flex justify-content-between mt-1">
+                <small>Bet: ${formatNumber(result.bet_amount)} chips</small>
+                <small class="${result.win_amount > 0 ? 'text-success' : 'text-danger'}">
+                    ${result.win_amount > 0 ? '+' : ''}${formatNumber(result.win_amount)} chips
+                </small>
+            </div>
+        </div>
+    `;
+    
+    recentGamesDiv.insertAdjacentHTML('afterbegin', gameHtml);
+    
+    // Limit to 5 recent games
+    const games = recentGamesDiv.querySelectorAll('.history-item');
+    if (games.length > 5) {
+        games[games.length - 1].remove();
+    }
+}
+
+// Auto spin functions
+function toggleAutoSpin() {
+    if (autoSpinActive) {
+        stopAutoSpin();
+    } else {
+        startAutoSpin();
+    }
+}
+
+function startAutoSpin() {
+    const betAmount = parseInt(document.getElementById('betAmount').value);
+    const currentChips = parseInt(document.getElementById('chipBalance').textContent.replace(/,/g, '').split(' ')[0]);
+    
+    if (currentChips < betAmount * 5) {
+        alert('Not enough chips for 5 auto spins!');
+        return;
+    }
+    
+    autoSpinActive = true;
+    autoSpinCount = 5;
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('autoSpinModal'));
+    modal.show();
+    
+    // Update UI
+    document.getElementById('autoSpinCount').textContent = autoSpinCount;
+    document.getElementById('autoSpinProgress').style.width = '0%';
+    document.getElementById('autoSpinResults').innerHTML = '';
+    
+    // Start auto spin
+    autoSpinInterval = setInterval(async () => {
+        if (!autoSpinActive || autoSpinCount <= 0) {
+            stopAutoSpin();
+            return;
+        }
+        
+        await playAutoSpin();
+        autoSpinCount--;
+        
+        // Update UI
+        document.getElementById('autoSpinCount').textContent = autoSpinCount;
+        const progress = ((5 - autoSpinCount) / 5) * 100;
+        document.getElementById('autoSpinProgress').style.width = `${progress}%`;
+        
+        if (autoSpinCount === 0) {
+            stopAutoSpin();
+            modal.hide();
+        }
+    }, 3000); // Wait 3 seconds between spins
+    
+    // Play first spin immediately
+    setTimeout(() => playAutoSpin(), 500);
+}
+
+async function playAutoSpin() {
+    if (!autoSpinActive) return;
+    
+    const betAmount = parseInt(document.getElementById('betAmount').value);
+    
+    try {
+        const response = await fetch('/play_slot', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `bet_amount=${betAmount}`
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            // Add result to modal
+            const resultsDiv = document.getElementById('autoSpinResults');
+            const resultTypeClass = result.win_type === 'JACKPOT' ? 'text-warning' : 
+                                  result.win_type === 'MENANG' ? 'text-success' : 'text-danger';
+            
+            const resultHtml = `
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between">
+                        <span>${result.result.join(' ')}</span>
+                        <span class="${resultTypeClass}">
+                            ${result.win_amount > 0 ? '+' : ''}${formatNumber(result.win_amount)}
+                        </span>
+                    </div>
+                    <small class="text-muted">${result.win_type}</small>
+                </div>
+            `;
+            
+            resultsDiv.insertAdjacentHTML('afterbegin', resultHtml);
+            
+            // Update main UI
+            updateGameUI(result);
+            addRecentGame(result);
+            
+            // Scroll to top of results
+            resultsDiv.scrollTop = 0;
+            
+        }
+    } catch (error) {
+        console.error('Auto spin error:', error);
+    }
+}
+
+function stopAutoSpin() {
+    autoSpinActive = false;
+    if (autoSpinInterval) {
+        clearInterval(autoSpinInterval);
+    }
+}
+
+// Confetti effect for jackpot
+function createConfetti() {
+    const confettiCount = 100;
+    const confettiContainer = document.createElement('div');
+    confettiContainer.style.position = 'fixed';
+    confettiContainer.style.top = '0';
+    confettiContainer.style.left = '0';
+    confettiContainer.style.width = '100%';
+    confettiContainer.style.height = '100%';
+    confettiContainer.style.pointerEvents = 'none';
+    confettiContainer.style.zIndex = '9999';
+    
+    document.body.appendChild(confettiContainer);
+    
+    const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+    
+    for (let i = 0; i < confettiCount; i++) {
+        const confetti = document.createElement('div');
+        confetti.style.position = 'absolute';
+        confetti.style.width = '10px';
+        confetti.style.height = '10px';
+        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.borderRadius = '50%';
+        confetti.style.top = '-10px';
+        confetti.style.left = `${Math.random() * 100}vw`;
+        
+        confettiContainer.appendChild(confetti);
+        
+        // Animation
+        const animation = confetti.animate([
+            { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+            { transform: `translateY(${window.innerHeight}px) rotate(${360 + Math.random() * 360}deg)`, opacity: 0 }
+        ], {
+            duration: 1000 + Math.random() * 2000,
+            easing: 'cubic-bezier(0.1, 0.5, 0.8, 1)'
+        });
+        
+        animation.onfinish = () => {
+            confetti.remove();
+            if (confettiContainer.children.length === 0) {
+                confettiContainer.remove();
+            }
+        };
+    }
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize bet amount display
+    const initialBet = parseInt(document.getElementById('betAmount').value);
+    document.getElementById('currentBetValue').textContent = formatNumber(initialBet);
+    selectBetAmount(initialBet);
+    
+    // Initialize statistics display
+    document.getElementById('totalWins').textContent = formatNumber({{ user.total_menang }}) + ' chips';
+    document.getElementById('totalLosses').textContent = formatNumber({{ user.total_kalah }}) + ' chips';
+    
+    // Add keyboard shortcuts
+    document.addEventListener('keydown', function(event) {
+        if (event.code === 'Space' && !event.target.matches('input, textarea')) {
+            event.preventDefault();
+            playSlotGame();
+        }
+    });
+});
+</script>
+
+<style>
+.slot-display {
+    background: linear-gradient(135deg, #2d3748, #4a5568);
+    border-radius: 20px;
+    padding: 30px;
+    border: 5px solid #cbd5e0;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.slot-reel {
+    font-size: 5rem;
+    background: linear-gradient(135deg, #1a202c, #2d3748);
+    border-radius: 15px;
+    padding: 25px;
+    margin: 0 15px;
+    display: inline-block;
+    min-width: 120px;
+    border: 3px solid #cbd5e0;
+    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+    transition: all 0.3s ease;
+}
+
+@media (max-width: 768px) {
+    .slot-reel {
+        font-size: 3rem;
+        padding: 15px;
+        margin: 0 5px;
+        min-width: 80px;
+    }
+}
+
+.result-display {
+    min-height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.slot-result {
+    font-size: 1.5rem;
+    font-weight: bold;
+    padding: 20px 40px;
+    border-radius: 15px;
+    text-align: center;
+    animation: fadeIn 0.5s ease;
+}
+
+.slot-win {
+    background: linear-gradient(45deg, #10b981, #059669);
+    color: white;
+    box-shadow: 0 5px 20px rgba(16, 185, 129, 0.4);
+}
+
+.slot-lose {
+    background: linear-gradient(45deg, #ef4444, #dc2626);
+    color: white;
+    box-shadow: 0 5px 20px rgba(239, 68, 68, 0.4);
+}
+
+.slot-jackpot {
+    background: linear-gradient(45deg, #f59e0b, #d97706);
+    color: white;
+    box-shadow: 0 5px 20px rgba(245, 158, 11, 0.4);
+    animation: jackpotGlow 1s infinite alternate;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes jackpotGlow {
+    from { box-shadow: 0 5px 20px rgba(245, 158, 11, 0.4); }
+    to { box-shadow: 0 5px 40px rgba(245, 158, 11, 0.8); }
+}
+
+.bet-button {
+    padding: 12px 20px;
+    font-size: 1rem;
+    font-weight: bold;
+    border: 2px solid;
+    border-radius: 10px;
+    margin: 0 5px;
+    transition: all 0.2s ease;
+}
+
+.bet-button:hover {
+    transform: translateY(-2px);
+}
+
+.spin-button {
+    font-size: 1.8rem;
+    padding: 25px 80px;
+    border-radius: 50px;
+    background: linear-gradient(45deg, #8b5cf6, #7c3aed);
+    color: white;
+    border: none;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    box-shadow: 0 10px 30px rgba(139, 92, 246, 0.4);
+}
+
+.spin-button:hover:not(:disabled) {
+    transform: scale(1.05);
+    box-shadow: 0 15px 40px rgba(139, 92, 246, 0.6);
+}
+
+.spin-button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+#betSlider {
+    height: 30px;
+}
+
+#betSlider::-webkit-slider-thumb {
+    background: #8b5cf6;
+    width: 30px;
+    height: 30px;
+}
+
+#betSlider::-moz-range-thumb {
+    background: #8b5cf6;
+    width: 30px;
+    height: 30px;
+}
+
+.history-item {
+    background: white;
+    border-left: 4px solid #8b5cf6;
+    margin-bottom: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
+}
+
+.history-item:hover {
+    transform: translateX(5px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+}
+</style>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-70">
+    <div class="col-lg-8">
+        <div class="casino-card p-5 text-center">
+            <div class="mb-4">
+                <i class="bi bi-dice-5-fill" style="font-size: 5rem; color: #8b5cf6;"></i>
+            </div>
+            
+            <h1 class="display-4 fw-bold mb-3">🎰 Casino Simulator</h1>
+            <p class="lead mb-4">
+                Simulator casino online dengan sistem chip virtual. <br>
+                <span class="text-warning">⚠️ PERINGATAN: Hanya untuk hiburan edukasi!</span>
+            </p>
+            
+            <div class="row mt-5">
+                <div class="col-md-6 mb-3">
+                    <div class="p-4 border rounded-3 bg-light">
+                        <h3><i class="bi bi-person-plus"></i> New Player</h3>
+                        <p class="my-3">Daftar sekarang dan dapatkan <strong>1,000 chips gratis!</strong></p>
+                        <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg w-100">
+                            Register Sekarang
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-3">
+                    <div class="p-4 border rounded-3 bg-light">
+                        <h3><i class="bi bi-person-check"></i> Returning Player</h3>
+                        <p class="my-3">Masuk dengan akun Anda yang sudah ada.</p>
+                        <a href="{{ url_for('login') }}" class="btn btn-outline-primary btn-lg w-100">
+                            Login
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="p-4 border rounded-3 bg-dark text-white">
+                        <h4><i class="bi bi-info-circle"></i> Fitur Utama</h4>
+                        <div class="row mt-3">
+                            <div class="col-md-3">
+                                <i class="bi bi-cash-stack fs-1 d-block mb-2"></i>
+                                <small>Deposit Virtual</small>
+                            </div>
+                            <div class="col-md-3">
+                                <i class="bi bi-shop fs-1 d-block mb-2"></i>
+                                <small>Toko Chip</small>
+                            </div>
+                            <div class="col-md-3">
+                                <i class="bi bi-dice-5 fs-1 d-block mb-2"></i>
+                                <small>Slot Machine</small>
+                            </div>
+                            <div class="col-md-3">
+                                <i class="bi bi-graph-up fs-1 d-block mb-2"></i>
+                                <small>Statistik</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-5">
+                <small class="text-muted">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    Ini adalah simulator untuk tujuan edukasi. Tidak ada uang nyata yang digunakan.
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+{
+  "USER91950": {
+    "id": "USER91950",
+    "nama": "Budi Santoso",
+    "no_hp": "08123456789",
+    "password_hash": "9af15b336e6a9619928537df30b2e6a2376569fcf9d7e773eccede65606529a0",
+    "saldo_cash": 0,
+    "saldo_chip": 2885802,
+    "total_deposit": 2250000,
+    "total_withdraw": 0,
+    "total_kalah": 2071466,
+    "total_menang": 937150,
+    "jumlah_spin": 23,
+    "rating_kecanduan": 100,
+    "tanggal_daftar": "2025-12-07T05:58:51.550300",
+    "last_login": "2025-12-07T08:23:38.818307",
+    "is_vip": false,
+    "deposit_history": [
+      {
+        "amount": 50000,
+        "method": "DANA",
+        "time": "06:02:10"
+      },
+      {
+        "amount": 50000,
+        "method": "Pulsa",
+        "time": "06:04:30"
+      },
+      {
+        "amount": 650000,
+        "method": "GoPay",
+        "time": "08:24:36"
+      },
+      {
+        "amount": 1500000,
+        "method": "OVO",
+        "time": "08:30:24"
+      }
+    ],
+    "purchase_history": [
+      {
+        "package": "Paket Silver",
+        "amount": 50000,
+        "chips": 60000,
+        "time": "08:19:08",
+        "bonus": 5000
+      },
+      {
+        "package": "Paket Silver",
+        "amount": 50000,
+        "chips": 60000,
+        "time": "08:19:30",
+        "bonus": 5000
+      },
+      {
+        "package": "Paket Platinum",
+        "amount": 500000,
+        "chips": 813316,
+        "time": "08:25:10",
+        "bonus": 163316
+      },
+      {
+        "package": "Paket Gold",
+        "amount": 100000,
+        "chips": 140000,
+        "time": "08:25:26",
+        "bonus": 20000
+      },
+      {
+        "package": "Paket Silver",
+        "amount": 50000,
+        "chips": 60000,
+        "time": "08:25:39",
+        "bonus": 5000
+      },
+      {
+        "package": "Paket Diamond",
+        "amount": 1000000,
+        "chips": 2040072,
+        "time": "08:30:48",
+        "bonus": 540072
+      },
+      {
+        "package": "Paket Platinum",
+        "amount": 500000,
+        "chips": 845730,
+        "time": "08:31:06",
+        "bonus": 195730
+      }
+    ],
+    "game_history": [
+      {
+        "game": "slot",
+        "bet": 350,
+        "win": 0,
+        "time": "05:59:12",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 500,
+        "win": 0,
+        "time": "05:59:23",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 150,
+        "win": 750,
+        "time": "05:59:28",
+        "result": "win"
+      },
+      {
+        "game": "slot",
+        "bet": 500,
+        "win": 0,
+        "time": "05:59:37",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 400,
+        "win": 800,
+        "time": "05:59:45",
+        "result": "win"
+      },
+      {
+        "game": "slot",
+        "bet": 200,
+        "win": 600,
+        "time": "05:59:54",
+        "result": "win"
+      },
+      {
+        "game": "slot",
+        "bet": 300,
+        "win": 0,
+        "time": "06:01:10",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 500,
+        "win": 0,
+        "time": "06:01:15",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 500,
+        "win": 0,
+        "time": "06:01:20",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 500,
+        "win": 2500,
+        "time": "06:01:24",
+        "result": "win"
+      },
+      {
+        "game": "slot",
+        "bet": 3000,
+        "win": 0,
+        "time": "06:01:34",
+        "result": "lose"
+      }
+    ]
+  }
+}

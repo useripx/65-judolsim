@@ -1,0 +1,673 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <!-- Profile Info -->
+    <div class="col-md-4 mb-4">
+        <div class="casino-card p-4">
+            <div class="text-center mb-4">
+                <div class="avatar-placeholder mb-3">
+                    <i class="bi bi-person-circle" style="font-size: 4rem; color: #8b5cf6;"></i>
+                </div>
+                <h3>{{ user.nama }}</h3>
+                <p class="text-muted mb-0">Player since {{ user.tanggal_daftar.strftime('%d %b %Y') }}</p>
+                
+                {% if user.is_vip %}
+                <span class="badge bg-warning mt-2">
+                    <i class="bi bi-star-fill"></i> VIP MEMBER
+                </span>
+                {% endif %}
+            </div>
+            
+            <!-- User Info -->
+            <div class="mb-4">
+                <h5><i class="bi bi-info-circle"></i> Account Info</h5>
+                <div class="mt-3">
+                    <div class="mb-2">
+                        <strong>User ID:</strong>
+                        <code class="ms-2">{{ user.id }}</code>
+                    </div>
+                    <div class="mb-2">
+                        <strong>Phone:</strong>
+                        <span class="ms-2">{{ user.no_hp }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <strong>Last Login:</strong>
+                        <span class="ms-2">{{ user.last_login.strftime('%d %b %Y, %H:%M') }}</span>
+                    </div>
+                    <div>
+                        <strong>Member For:</strong>
+                        <span class="ms-2">
+                            {{ (datetime.now() - user.tanggal_daftar).days }} days
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Balance Summary -->
+            <div class="mb-4">
+                <h5><i class="bi bi-wallet2"></i> Balance</h5>
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Cash Balance:</span>
+                        <span class="fw-bold">{{ format_rupiah(user.saldo_cash) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Chip Balance:</span>
+                        <span class="fw-bold">{{ format_chips(user.saldo_chip) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>Total Deposit:</span>
+                        <span class="text-success">{{ format_rupiah(user.total_deposit) }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Addiction Rating -->
+            <div>
+                <h5><i class="bi bi-graph-up"></i> Addiction Rating</h5>
+                <div class="mt-3">
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             role="progressbar" style="width: {{ user.rating_kecanduan }}%">
+                            {{ "%.1f"|format(user.rating_kecanduan) }}%
+                        </div>
+                    </div>
+                    <small class="text-muted mt-2 d-block">
+                        {% if user.rating_kecanduan < 30 %}
+                        Casual Player - Play responsibly!
+                        {% elif user.rating_kecanduan < 70 %}
+                        Regular Player - Having fun!
+                        {% else %}
+                        Enthusiast - You love the game!
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="casino-card p-4 mt-4">
+            <h5><i class="bi bi-lightning"></i> Quick Actions</h5>
+            <div class="d-grid gap-2 mt-3">
+                <a href="{{ url_for('deposit') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Add Cash
+                </a>
+                <a href="{{ url_for('shop') }}" class="btn btn-success">
+                    <i class="bi bi-shop"></i> Buy Chips
+                </a>
+                <a href="{{ url_for('slot') }}" class="btn btn-warning">
+                    <i class="bi bi-dice-5"></i> Play Slot
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="col-md-8">
+        <!-- Stats Cards -->
+        <div class="row mb-4">
+            <div class="col-md-4 mb-3">
+                <div class="casino-card p-4 text-center">
+                    <i class="bi bi-trophy fs-1 text-warning mb-3"></i>
+                    <h3>{{ format_chips(user.total_menang) }}</h3>
+                    <p class="text-muted mb-0">Total Won</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="casino-card p-4 text-center">
+                    <i class="bi bi-emoji-frown fs-1 text-danger mb-3"></i>
+                    <h3>{{ format_chips(user.total_kalah) }}</h3>
+                    <p class="text-muted mb-0">Total Lost</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="casino-card p-4 text-center">
+                    <i class="bi bi-arrow-repeat fs-1 text-info mb-3"></i>
+                    <h3>{{ user.jumlah_spin }}</h3>
+                    <p class="text-muted mb-0">Total Spins</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Win Rate & Stats -->
+        <div class="casino-card p-4 mb-4">
+            <h4><i class="bi bi-bar-chart"></i> Game Statistics</h4>
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <h5>Win Rate</h5>
+                    <div class="text-center mt-3">
+                        <div class="win-rate-circle">
+                            <svg width="150" height="150" viewBox="0 0 150 150">
+                                <circle cx="75" cy="75" r="70" stroke="#e5e7eb" stroke-width="10" fill="none"/>
+                                <circle cx="75" cy="75" r="70" stroke="#10b981" stroke-width="10" 
+                                        fill="none" stroke-linecap="round"
+                                        stroke-dasharray="{{ win_rate|replace('%','')|float * 4.4 }} 440"/>
+                                <text x="75" y="80" text-anchor="middle" font-size="24" font-weight="bold">
+                                    {{ win_rate }}
+                                </text>
+                                <text x="75" y="105" text-anchor="middle" font-size="14" fill="#6b7280">
+                                    Win Rate
+                                </text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h5>Performance</h5>
+                    <div class="mt-4">
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Average Bet:</span>
+                                <span>
+                                    {% set avg_bet = (user.total_menang + user.total_kalah) / user.jumlah_spin if user.jumlah_spin > 0 else 0 %}
+                                    {{ format_chips(avg_bet|int) }}
+                                </span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-primary" 
+                                     style="width: {{ min(avg_bet / 5000 * 100, 100) }}%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Net Gain/Loss:</span>
+                                <span class="{{ 'text-success' if user.total_menang > user.total_kalah else 'text-danger' }}">
+                                    {{ format_chips(user.total_menang - user.total_kalah) }}
+                                </span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar {{ 'bg-success' if user.total_menang > user.total_kalah else 'bg-danger' }}" 
+                                     style="width: {{ (user.total_menang / (user.total_menang + user.total_kalah) * 100) if (user.total_menang + user.total_kalah) > 0 else 0 }}%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Spins per Session:</span>
+                                <span>{{ (user.jumlah_spin / ((datetime.now() - user.tanggal_daftar).days + 1))|round(1) }}</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-info" 
+                                     style="width: {{ min(user.jumlah_spin / 100 * 100, 100) }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tabs Navigation -->
+        <div class="casino-card">
+            <ul class="nav nav-tabs" id="profileTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="history-tab" data-bs-toggle="tab" 
+                            data-bs-target="#history" type="button" role="tab">
+                        <i class="bi bi-clock-history"></i> Recent History
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="achievements-tab" data-bs-toggle="tab" 
+                            data-bs-target="#achievements" type="button" role="tab">
+                        <i class="bi bi-award"></i> Achievements
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="settings-tab" data-bs-toggle="tab" 
+                            data-bs-target="#settings" type="button" role="tab">
+                        <i class="bi bi-gear"></i> Settings
+                    </button>
+                </li>
+            </ul>
+            
+            <div class="tab-content p-4" id="profileTabsContent">
+                <!-- History Tab -->
+                <div class="tab-pane fade show active" id="history" role="tabpanel">
+                    <div class="row">
+                        <!-- Recent Deposits -->
+                        <div class="col-md-6 mb-4">
+                            <h5><i class="bi bi-cash-stack"></i> Recent Deposits</h5>
+                            {% if recent_deposits %}
+                            <div class="mt-3">
+                                {% for deposit in recent_deposits %}
+                                <div class="history-item mb-2 p-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>{{ deposit.method }}</strong>
+                                            <div class="text-muted small">{{ deposit.time }}</div>
+                                        </div>
+                                        <div class="text-success fw-bold">
+                                            +{{ format_rupiah(deposit.amount) }}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <div class="text-center text-muted py-4">
+                                <i class="bi bi-cash-coin fs-1"></i>
+                                <p class="mt-2">No deposits yet</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Recent Purchases -->
+                        <div class="col-md-6 mb-4">
+                            <h5><i class="bi bi-cart"></i> Recent Purchases</h5>
+                            {% if recent_purchases %}
+                            <div class="mt-3">
+                                {% for purchase in recent_purchases %}
+                                <div class="history-item mb-2 p-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>{{ purchase.package }}</strong>
+                                            <div class="text-muted small">{{ purchase.time }}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-danger">-{{ format_rupiah(purchase.amount) }}</div>
+                                            <div class="text-success small">+{{ purchase.chips|format_number }} chips</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <div class="text-center text-muted py-4">
+                                <i class="bi bi-cart fs-1"></i>
+                                <p class="mt-2">No purchases yet</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Games -->
+                    <div class="mt-4">
+                        <h5><i class="bi bi-dice-5"></i> Recent Games</h5>
+                        {% if recent_games %}
+                        <div class="table-responsive mt-3">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Result</th>
+                                        <th>Bet</th>
+                                        <th>Win/Loss</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for game in recent_games %}
+                                    <tr>
+                                        <td>{{ game.time.split(' ')[1] }}</td>
+                                        <td>
+                                            <strong>{{ game.result|join(' ') }}</strong>
+                                        </td>
+                                        <td>{{ game.bet|format_number }} chips</td>
+                                        <td class="{{ 'text-success' if game.win > 0 else 'text-danger' }}">
+                                            {% if game.win > 0 %}+{% endif %}{{ game.win|format_number }} chips
+                                        </td>
+                                        <td>
+                                            <span class="badge 
+                                                {% if game.type == 'JACKPOT' %}bg-warning
+                                                {% elif game.type == 'MENANG' %}bg-success
+                                                {% else %}bg-danger{% endif %}">
+                                                {{ game.type }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center text-muted py-4">
+                            <i class="bi bi-controller fs-1"></i>
+                            <p class="mt-2">No games played yet</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Achievements Tab -->
+                <div class="tab-pane fade" id="achievements" role="tabpanel">
+                    <h4 class="mb-4">Achievements & Milestones</h4>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <div class="achievement-card p-4 text-center">
+                                <div class="achievement-icon mb-3">
+                                    <i class="bi bi-trophy-fill" style="font-size: 3rem; color: #f59e0b;"></i>
+                                </div>
+                                <h5>First Timer</h5>
+                                <p class="text-muted">Play your first game</p>
+                                <div class="progress mt-2">
+                                    <div class="progress-bar bg-warning" 
+                                         style="width: {{ '100' if user.jumlah_spin > 0 else '0' }}%"></div>
+                                </div>
+                                <small class="{{ 'text-success' if user.jumlah_spin > 0 else 'text-muted' }}">
+                                    {{ 'Completed!' if user.jumlah_spin > 0 else 'Not started' }}
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-4">
+                            <div class="achievement-card p-4 text-center">
+                                <div class="achievement-icon mb-3">
+                                    <i class="bi bi-coin" style="font-size: 3rem; color: #8b5cf6;"></i>
+                                </div>
+                                <h5>Chip Collector</h5>
+                                <p class="text-muted">Reach 100,000 chips</p>
+                                <div class="progress mt-2">
+                                    <div class="progress-bar bg-primary" 
+                                         style="width: {{ min(user.saldo_chip / 100000 * 100, 100) }}%"></div>
+                                </div>
+                                <small>
+                                    {{ user.saldo_chip|format_number }}/100,000 chips
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-4">
+                            <div class="achievement-card p-4 text-center">
+                                <div class="achievement-icon mb-3">
+                                    <i class="bi bi-stars" style="font-size: 3rem; color: #ec4899;"></i>
+                                </div>
+                                <h5>Slot Master</h5>
+                                <p class="text-muted">Play 50 spins</p>
+                                <div class="progress mt-2">
+                                    <div class="progress-bar bg-danger" 
+                                         style="width: {{ min(user.jumlah_spin / 50 * 100, 100) }}%"></div>
+                                </div>
+                                <small>
+                                    {{ user.jumlah_spin }}/50 spins
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-4">
+                            <div class="achievement-card p-4 text-center">
+                                <div class="achievement-icon mb-3">
+                                    <i class="bi bi-award" style="font-size: 3rem; color: #10b981;"></i>
+                                </div>
+                                <h5>Big Spender</h5>
+                                <p class="text-muted">Deposit 500,000 total</p>
+                                <div class="progress mt-2">
+                                    <div class="progress-bar bg-success" 
+                                         style="width: {{ min(user.total_deposit / 500000 * 100, 100) }}%"></div>
+                                </div>
+                                <small>
+                                    {{ format_rupiah(user.total_deposit) }}/{{ format_rupiah(500000) }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- VIP Progress -->
+                    {% if not user.is_vip %}
+                    <div class="alert alert-warning mt-4">
+                        <h5><i class="bi bi-crown"></i> VIP Status Progress</h5>
+                        <p class="mb-2">Spend {{ format_rupiah(1000000 - user.total_deposit) }} more to unlock VIP status</p>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-gradient" 
+                                 style="width: {{ (user.total_deposit / 1000000) * 100 }}%">
+                                {{ "%.1f"|format((user.total_deposit / 1000000) * 100) }}%
+                            </div>
+                        </div>
+                        <small class="mt-2 d-block">
+                            VIP benefits include: 10% extra bonus on purchases, priority support, and exclusive packages
+                        </small>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Settings Tab -->
+                <div class="tab-pane fade" id="settings" role="tabpanel">
+                    <h4 class="mb-4">Account Settings</h4>
+                    
+                    <form id="profileSettings">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Display Name</label>
+                                <input type="text" class="form-control" value="{{ user.nama }}" disabled>
+                                <small class="text-muted">Contact admin to change name</small>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" value="{{ user.no_hp }}" disabled>
+                                <small class="text-muted">Cannot be changed</small>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h5>Notifications</h5>
+                            <div class="form-check form-switch mt-3">
+                                <input class="form-check-input" type="checkbox" id="notifDeposit" checked>
+                                <label class="form-check-label" for="notifDeposit">
+                                    Deposit notifications
+                                </label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="notifPurchase" checked>
+                                <label class="form-check-label" for="notifPurchase">
+                                    Purchase notifications
+                                </label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="notifGame" checked>
+                                <label class="form-check-label" for="notifGame">
+                                    Game result notifications
+                                </label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="notifBonus" checked>
+                                <label class="form-check-label" for="notifBonus">
+                                    Bonus & promotion notifications
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h5>Privacy Settings</h5>
+                            <div class="form-check mt-3">
+                                <input class="form-check-input" type="checkbox" id="showStats" checked>
+                                <label class="form-check-label" for="showStats">
+                                    Show my game statistics to others
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="showOnline" checked>
+                                <label class="form-check-label" for="showOnline">
+                                    Show when I'm online
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i>
+                            <strong>Note:</strong> This is a simulator. Most settings are for demonstration purposes only.
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-primary" onclick="saveSettings()">
+                                <i class="bi bi-save"></i> Save Settings
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" 
+                                    data-bs-toggle="modal" data-bs-target="#deleteModal">
+                                <i class="bi bi-trash"></i> Delete Account
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Account Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">⚠️ Delete Account</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <strong>Warning!</strong> This action cannot be undone.
+                </div>
+                <p>All your data will be permanently deleted, including:</p>
+                <ul>
+                    <li>Account information</li>
+                    <li>Cash balance ({{ format_rupiah(user.saldo_cash) }})</li>
+                    <li>Chip balance ({{ format_chips(user.saldo_chip) }})</li>
+                    <li>Game history and statistics</li>
+                </ul>
+                <p>Are you sure you want to proceed?</p>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="confirmDelete">
+                    <label class="form-check-label" for="confirmDelete">
+                        I understand this action is irreversible
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="deleteBtn" disabled 
+                        onclick="deleteAccount()">
+                    Delete Account
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Enable delete button when checkbox is checked
+document.getElementById('confirmDelete').addEventListener('change', function() {
+    document.getElementById('deleteBtn').disabled = !this.checked;
+});
+
+// Save settings
+function saveSettings() {
+    const settings = {
+        notifications: {
+            deposit: document.getElementById('notifDeposit').checked,
+            purchase: document.getElementById('notifPurchase').checked,
+            game: document.getElementById('notifGame').checked,
+            bonus: document.getElementById('notifBonus').checked
+        },
+        privacy: {
+            showStats: document.getElementById('showStats').checked,
+            showOnline: document.getElementById('showOnline').checked
+        }
+    };
+    
+    // In a real app, you would send this to the server
+    alert('Settings saved successfully! (Demo)');
+}
+
+// Delete account
+function deleteAccount() {
+    if (confirm('Are you absolutely sure? This cannot be undone!')) {
+        // In a real app, you would send a DELETE request to the server
+        alert('Account deletion requested. (Demo)\n\nIn a real application, this would delete your account permanently.');
+        document.getElementById('deleteModal').querySelector('.btn-close').click();
+    }
+}
+
+// Win rate circle animation
+document.addEventListener('DOMContentLoaded', function() {
+    const winRateCircle = document.querySelector('.win-rate-circle circle:nth-child(2)');
+    if (winRateCircle) {
+        const winRate = parseFloat('{{ win_rate|replace("%","") }}');
+        const circumference = 2 * Math.PI * 70;
+        const offset = circumference - (winRate * circumference / 100);
+        winRateCircle.style.strokeDashoffset = offset;
+    }
+});
+</script>
+
+<style>
+.avatar-placeholder {
+    width: 120px;
+    height: 120px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    color: white;
+}
+
+.win-rate-circle {
+    display: inline-block;
+}
+
+.win-rate-circle circle {
+    transition: stroke-dashoffset 1s ease;
+}
+
+.achievement-card {
+    border: 2px solid #e5e7eb;
+    border-radius: 15px;
+    transition: all 0.3s ease;
+}
+
+.achievement-card:hover {
+    border-color: #8b5cf6;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+}
+
+.history-item {
+    background: white;
+    border-left: 4px solid #8b5cf6;
+    border-radius: 10px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
+}
+
+.history-item:hover {
+    transform: translateX(5px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+}
+
+.bg-gradient {
+    background: linear-gradient(90deg, #8b5cf6, #ec4899) !important;
+}
+
+.nav-tabs .nav-link.active {
+    background-color: rgba(139, 92, 246, 0.1);
+    border-color: #8b5cf6;
+    color: #8b5cf6;
+    font-weight: 600;
+}
+
+.form-switch .form-check-input:checked {
+    background-color: #8b5cf6;
+    border-color: #8b5cf6;
+}
+
+.progress-bar-striped {
+    background-image: linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.15) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.15) 50%,
+        rgba(255, 255, 255, 0.15) 75%,
+        transparent 75%,
+        transparent
+    );
+    background-size: 1rem 1rem;
+}
+</style>
+{% endblock %}

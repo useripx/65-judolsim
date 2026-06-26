@@ -1,0 +1,111 @@
+{
+  "USER91950": {
+    "id": "USER91950",
+    "nama": "Budi Santoso",
+    "no_hp": "08123456789",
+    "password_hash": "9af15b336e6a9619928537df30b2e6a2376569fcf9d7e773eccede65606529a0",
+    "saldo_cash": 100000,
+    "saldo_chip": 0,
+    "total_deposit": 100000,
+    "total_withdraw": 0,
+    "total_kalah": 5650,
+    "total_menang": 4650,
+    "jumlah_spin": 11,
+    "rating_kecanduan": 5.5,
+    "tanggal_daftar": "2025-12-07T05:58:51.550300",
+    "last_login": "2025-12-07T06:08:22.028675",
+    "is_vip": false,
+    "deposit_history": [
+      {
+        "amount": 50000,
+        "method": "DANA",
+        "time": "06:02:10"
+      },
+      {
+        "amount": 50000,
+        "method": "Pulsa",
+        "time": "06:04:30"
+      }
+    ],
+    "purchase_history": [],
+    "game_history": [
+      {
+        "game": "slot",
+        "bet": 350,
+        "win": 0,
+        "time": "05:59:12",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 500,
+        "win": 0,
+        "time": "05:59:23",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 150,
+        "win": 750,
+        "time": "05:59:28",
+        "result": "win"
+      },
+      {
+        "game": "slot",
+        "bet": 500,
+        "win": 0,
+        "time": "05:59:37",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 400,
+        "win": 800,
+        "time": "05:59:45",
+        "result": "win"
+      },
+      {
+        "game": "slot",
+        "bet": 200,
+        "win": 600,
+        "time": "05:59:54",
+        "result": "win"
+      },
+      {
+        "game": "slot",
+        "bet": 300,
+        "win": 0,
+        "time": "06:01:10",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 500,
+        "win": 0,
+        "time": "06:01:15",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 500,
+        "win": 0,
+        "time": "06:01:20",
+        "result": "lose"
+      },
+      {
+        "game": "slot",
+        "bet": 500,
+        "win": 2500,
+        "time": "06:01:24",
+        "result": "win"
+      },
+      {
+        "game": "slot",
+        "bet": 3000,
+        "win": 0,
+        "time": "06:01:34",
+        "result": "lose"
+      }
+    ]
+  }
+}
